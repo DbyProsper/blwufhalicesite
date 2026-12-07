@@ -43,11 +43,14 @@ export function pageMetadata(content: SiteContent, page: Page): Metadata {
   const description = page.seoDescription || s.seo.description || s.description;
   const path = page.slug ? `/${page.slug}` : '/';
   const title = page.slug ? page.seoTitle || page.title : s.seo.title || s.siteName;
+  // A page's openGraph/twitter replace the site-wide ones rather than merging, so repeat the shared parts here.
+  const images = s.seo.image.src ? [{ url: s.seo.image.src, alt: s.seo.image.alt }] : undefined;
   return {
     title: page.slug ? title : { absolute: title },
     description,
     alternates: { canonical: path },
-    openGraph: { title, description, url: path },
+    openGraph: { type: 'website', locale: 'en_ZA', siteName: s.siteName, title, description, url: path, images },
+    twitter: { card: 'summary_large_image', title, description, images },
   };
 }
 
