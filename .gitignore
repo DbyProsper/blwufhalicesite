@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.env
+.env.local
+.env.*.local
+# local-mode content and uploads (only used when Supabase is not configured)
+.data/
+public/uploads/
+.vercel
+npm-debug.log*
+.DS_Store
