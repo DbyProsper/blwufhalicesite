@@ -81,11 +81,11 @@ Anyone can create an account, but only emails on the admin list can see or chang
 2. Under **Environment Variables**, add:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-   - `NEXT_PUBLIC_SITE_URL` (the live address, no trailing slash)
+   - `NEXT_PUBLIC_SITE_URL` (optional): only if the live address should differ from Vercel's production domain. Without it, the site uses that domain automatically.
 
    Do **not** set `CONTENT_MODE`.
 3. Deploy, then put the live address into the Supabase settings above.
-4. To use your own domain, add it under **Vercel → Settings → Domains** and update `NEXT_PUBLIC_SITE_URL` and the Supabase URLs to match.
+4. To use your own domain, add it under **Vercel → Settings → Domains**, redeploy once, and update the Supabase URLs to match.
 
 Publishing in the admin updates the live site straight away. You don't need to redeploy.
 
