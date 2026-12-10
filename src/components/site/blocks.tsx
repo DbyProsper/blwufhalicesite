@@ -1,4 +1,4 @@
-// One component per section type. Pages are just ordered lists of these, edited in /admin.
+﻿// One component per section type. Pages are just ordered lists of these, edited in /admin.
 
 import type { ReactNode } from 'react';
 import type * as T from '@/lib/types';
@@ -6,11 +6,14 @@ import { renderMarkdown } from '@/lib/markdown';
 import { sortByWeek } from '@/lib/schedule';
 import { cx, formatDate, latestMessage, whatsappLink, youtubeEmbed } from '@/lib/util';
 import { Btn, Eyebrow, Heading, Img, SectionHead, SmartLink, vars } from './ui';
-import { Icon, socialIcon } from './icons';
+import { Icon, SocialMark } from './icons';
 import { Countdown, GatheringCards, NextUpPill } from './Live';
 import { Gallery } from './Gallery';
-import { ContactForm, PrayerForm, VisitForm } from './Forms';
+import { ContactForm, PrayerForm } from './Forms';
 import { CellFinder } from './CellFinder';
+import { EventRegister } from './Church';
+import { AttendBlock, LeadersView, QuickLinks, Typewriter, VideoLibrary, YoutubeChannel } from './Extras';
+import { NewHereFlow } from './NewHere';
 import { ShaderOrbs } from './ShaderOrbs';
 
 export type Ctx = { content: T.SiteContent; preview: boolean; today: string };
@@ -75,7 +78,11 @@ function Hero({ b, ctx }: { b: T.HeroBlock; ctx: Ctx }) {
               {b.eyebrow}
             </span>
           )}
-          <Heading as="h1" text={b.heading} highlight={b.highlight} className="display" />
+          {b.typewriter ? (
+            <Typewriter text={b.heading} highlight={b.highlight} className="display" />
+          ) : (
+            <Heading as="h1" text={b.heading} highlight={b.highlight} className="display" />
+          )}
           {b.text && (
             <p className="lead" data-reveal="" style={vars({ '--d': '250ms' })}>
               {b.text}
@@ -166,7 +173,7 @@ function Gatherings({ b, ctx }: { b: T.GatheringsBlock; ctx: Ctx }) {
             </a>
           )}
         </SectionHead>
-        <GatheringCards gatherings={list} timeZone={s.timeZone} showVenue={b.showVenue} campus={s.campus} />
+        <GatheringCards gatherings={list} timeZone={s.timeZone} showVenue={b.showVenue} campus={s.campus} consentText={s.members.consentText} />
       </div>
     </Section>
   );
@@ -285,7 +292,7 @@ function MessageArchive({ b, ctx }: { b: T.MessageArchiveBlock; ctx: Ctx }) {
 /* ---------- gallery & events ---------- */
 
 function GalleryBlock({ b }: { b: T.GalleryBlock }) {
-  const images = b.images.filter((i) => i.src);
+  const images = b.images.filter((i) => i.src || i.video);
   if (!images.length) return null;
   return (
     <section id={b.anchor || undefined} className={cx('section', 'gallery', `gallery-${b.layout}`)} data-block="gallery">
@@ -364,7 +371,14 @@ function Events({ b, ctx }: { b: T.EventsBlock; ctx: Ctx }) {
                     </p>
                     {e.description && <p className="event-desc">{e.description}</p>}
                     <div className="event-actions">
-                      {e.link && <Btn link={{ label: e.linkLabel || 'Find out more', href: e.link }} variant="gold" className="btn-sm" />}
+                      <EventRegister e={e} consentText={ctx.content.settings.members.consentText} today={ctx.today} />
+                      {e.link && (
+                        <Btn
+                          link={{ label: e.registration?.enabled ? 'More info' : e.linkLabel || 'Find out more', href: e.link }}
+                          variant={e.registration?.enabled ? 'ghost' : 'gold'}
+                          className="btn-sm"
+                        />
+                      )}
                       {e.date && (
                         <a className="chip-link" href={`/api/ics?event=${encodeURIComponent(e.id)}`}>
                           <Icon name="calendar" size={15} /> Add to calendar
@@ -386,46 +400,24 @@ function Events({ b, ctx }: { b: T.EventsBlock; ctx: Ctx }) {
 
 function NewHere({ b, ctx }: { b: T.NewHereBlock; ctx: Ctx }) {
   const s = ctx.content.settings;
-  const wa = whatsappLink(s.contact.whatsapp, s.contact.whatsappMessage);
   return (
     <Section b={b} className="newhere">
-      <div className="wrap newhere-grid">
-        <div>
-          <Heading text={b.heading} highlight={b.highlight} className="h2" />
-          <ol className="steps">
-            {b.steps.map((st, i) => (
-              <li key={st.id} className="step" data-reveal="" style={vars({ '--d': `${i * 90}ms` })}>
-                <span className="step-num">{i + 1}</span>
-                <div>
-                  <h3>{st.title}</h3>
-                  {st.text && <p>{st.text}</p>}
-                </div>
-              </li>
-            ))}
-          </ol>
-          {wa && (
-            <a className="btn btn-soft" href={wa} target="_blank" rel="noopener noreferrer" data-reveal="">
-              <Icon name="whatsapp" size={18} />
-              <span>Or message us on WhatsApp</span>
-            </a>
-          )}
-        </div>
-        {b.showForm && (
-          <div className="form-card" data-reveal="">
-            {b.formTitle && <h3 className="form-title">{b.formTitle}</h3>}
-            <VisitForm
-              gatherings={sortByWeek(ctx.content.gatherings.filter((g) => !g.hidden))}
-              consentText={s.forms.consentText}
-              success={s.forms.visitSuccess}
-              buttonLabel={b.buttonLabel}
-            />
-          </div>
-        )}
+      <div className="wrap">
+        <NewHereFlow
+          heading={b.heading}
+          highlight={b.highlight}
+          steps={b.steps}
+          gatherings={sortByWeek(ctx.content.gatherings.filter((g) => !g.hidden))}
+          consentText={s.forms.consentText}
+          success={s.forms.visitSuccess}
+          buttonLabel={b.buttonLabel}
+          whatsapp={whatsappLink(s.contact.whatsapp, s.contact.whatsappMessage)}
+          showForm={b.showForm}
+        />
       </div>
     </Section>
   );
 }
-
 function Prayer({ b, ctx }: { b: T.PrayerBlock; ctx: Ctx }) {
   const s = ctx.content.settings;
   return (
@@ -532,7 +524,7 @@ function Contact({ b, ctx }: { b: T.ContactBlock; ctx: Ctx }) {
             {socials.map((x) => (
               <li key={x.id}>
                 <span className="contact-icon">
-                  <Icon name={socialIcon[x.platform] || 'globe'} size={20} />
+                  <SocialMark platform={x.platform} size={20} kingschatLogo={s.links.kingschatLogo.src} />
                 </span>
                 <span>
                   <small>{x.platform === 'kingschat' ? 'KingsChat' : x.platform[0].toUpperCase() + x.platform.slice(1)}</small>
@@ -754,6 +746,11 @@ export function BlockView({ b, ctx }: { b: T.Block; ctx: Ctx }) {
     case 'faq': return <Faq b={b} />;
     case 'contact': return <Contact b={b} ctx={ctx} />;
     case 'give': return <Give b={b} />;
+    case 'leaders': return <LeadersView b={b} ctx={ctx} />;
+    case 'quickLinks': return <QuickLinks b={b} ctx={ctx} />;
+    case 'videoLibrary': return <VideoLibrary b={b} ctx={ctx} />;
+    case 'youtubeChannel': return <YoutubeChannel b={b} ctx={ctx} />;
+    case 'attend': return <AttendBlock b={b} ctx={ctx} />;
     default: return null;
   }
 }

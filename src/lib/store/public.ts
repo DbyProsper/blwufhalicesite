@@ -1,4 +1,4 @@
-// What visitors see: the PUBLISHED content, cached and refreshed the moment an admin publishes.
+﻿// What visitors see: the PUBLISHED content, cached and refreshed the moment an admin publishes.
 
 import { unstable_cache } from 'next/cache';
 import { MODE } from '../env';
@@ -25,7 +25,7 @@ async function readPublished(): Promise<SiteContent> {
   return normalizeContent(data?.content ?? seedContent);
 }
 
-const cachedPublished = unstable_cache(readPublished, ['site-published'], {
+const cachedPublished = unstable_cache(readPublished, ['site-published', 'content-v2'], {
   tags: [SITE_TAG],
   revalidate: 300,
 });

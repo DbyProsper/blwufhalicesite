@@ -1,4 +1,4 @@
-// The whole website is one JSON document of this shape.
+﻿// The whole website is one JSON document of this shape.
 // The admin edits a "draft" copy; "Publish" copies it to the live site.
 
 export type ImageRef = { src: string; alt: string };
@@ -23,6 +23,9 @@ export type Gathering = {
   description: string;
   accent: 'teal' | 'gold' | 'violet' | 'magenta';
   hidden: boolean;
+  /** A photo for one occurrence; it stops showing once the gathering on imageDate has ended. */
+  image: ImageRef;
+  imageDate: string;
 };
 
 export type Message = {
@@ -50,6 +53,52 @@ export type EventItem = {
   linkLabel: string;
   featured: boolean;
   hidden: boolean;
+  registration: EventRegistration;
+};
+
+export type EventRegistration = {
+  enabled: boolean;
+  capacity: number; // 0 = no limit
+  closes: string; // YYYY-MM-DD, empty = the event date
+  question: string; // optional extra question
+  attendance: boolean; // allow attendance check-in on the day
+};
+
+export type Leader = {
+  id: string;
+  name: string;
+  title: string; // e.g. Pastor / Coordinator
+  group: 'pastor' | 'vice' | 'department' | 'other';
+  department: string;
+  photo: ImageRef;
+  bio: string;
+  contact: string;
+  hidden: boolean;
+};
+
+export type VideoItem = {
+  id: string;
+  title: string;
+  speaker: string;
+  date: string;
+  category: 'pastor-chris' | 'service' | 'music' | 'testimony' | 'other';
+  src: string; // uploaded video file or YouTube link
+  poster: ImageRef;
+  description: string;
+  downloadable: boolean;
+  hidden: boolean;
+};
+
+export type Audience = 'everyone' | 'members' | 'technical' | 'singers' | 'ushers' | 'prayer' | 'leaders';
+
+export type Resource = {
+  id: string;
+  audience: Audience;
+  category: string;
+  title: string;
+  url: string; // YouTube, uploaded file or any link
+  description: string;
+  hidden: boolean;
 };
 
 export type Ministry = {
@@ -68,6 +117,7 @@ export type Cell = {
   meets: string;
   leader: string;
   contact: string; // WhatsApp number or link
+  leaderPhoto: ImageRef;
 };
 
 export type Settings = {
@@ -115,6 +165,21 @@ export type Settings = {
     contactSuccess: string;
   };
   announcement: { show: boolean; text: string; link: string };
+  links: {
+    rhapsodyUrl: string;
+    rhapsodyReadUrl: string;
+    rhapsodyLogo: ImageRef;
+    pcdlUrl: string;
+    pcdlLogo: ImageRef;
+    youtubeUrl: string;
+    youtubeChannel: string; // @handle or channel id
+    kingschatLogo: ImageRef;
+  };
+  members: {
+    enabled: boolean;
+    consentText: string;
+    welcomeText: string;
+  };
 };
 
 export type BlockBase = { id: string; hidden?: boolean; anchor?: string };
@@ -132,6 +197,7 @@ export type HeroBlock = BlockBase & {
   showCountdown: boolean;
   countdownVenueNote: string;
   marquee: string[];
+  typewriter: boolean;
 };
 
 export type PageHeaderBlock = BlockBase & {
@@ -176,7 +242,7 @@ export type GalleryBlock = BlockBase & {
   heading: string;
   intro: string;
   layout: 'pinned' | 'swipe' | 'grid';
-  images: { id: string; src: string; alt: string; caption: string }[];
+  images: { id: string; src: string; alt: string; caption: string; video: string }[];
 };
 
 export type EventsBlock = BlockBase & {
@@ -237,6 +303,41 @@ export type ContactBlock = BlockBase & { type: 'contact'; heading: string; text:
 
 export type GiveBlock = BlockBase & { type: 'give'; heading: string; body: string; button: Link };
 
+export type LeadersBlock = BlockBase & {
+  type: 'leaders';
+  eyebrow: string;
+  heading: string;
+  intro: string;
+  layout: 'feature' | 'full'; // feature = pastor and vice; full = everyone, departments below
+};
+
+export type QuickLinksBlock = BlockBase & {
+  type: 'quickLinks';
+  heading: string;
+  intro: string;
+  showRhapsody: boolean;
+  showPcdl: boolean;
+  showYoutube: boolean;
+};
+
+export type VideoLibraryBlock = BlockBase & {
+  type: 'videoLibrary';
+  heading: string;
+  intro: string;
+  category: 'all' | VideoItem['category'];
+  limit: number;
+};
+
+export type YoutubeChannelBlock = BlockBase & {
+  type: 'youtubeChannel';
+  heading: string;
+  intro: string;
+  channel: string;
+  limit: number;
+};
+
+export type AttendBlock = BlockBase & { type: 'attend'; heading: string; text: string };
+
 export type Block =
   | HeroBlock
   | PageHeaderBlock
@@ -259,7 +360,12 @@ export type Block =
   | VideoBlock
   | FaqBlock
   | ContactBlock
-  | GiveBlock;
+  | GiveBlock
+  | LeadersBlock
+  | QuickLinksBlock
+  | VideoLibraryBlock
+  | YoutubeChannelBlock
+  | AttendBlock;
 
 export type BlockType = Block['type'];
 
@@ -275,13 +381,16 @@ export type Page = {
 };
 
 export type SiteContent = {
-  version: 1;
+  version: 2;
   settings: Settings;
   gatherings: Gathering[];
   messages: Message[];
   events: EventItem[];
   ministries: Ministry[];
   cells: Cell[];
+  leaders: Leader[];
+  videos: VideoItem[];
+  resources: Resource[];
   pages: Page[];
 };
 

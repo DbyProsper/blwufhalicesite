@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 // Everything that depends on "right now": the next-gathering pill, the countdown and the
 // "Next up / Live now" badges. They render a neutral version on the server and fill in after load.
@@ -8,6 +8,7 @@ import type { Gathering } from '@/lib/types';
 import { DAYS, DAYS_SHORT, formatTime, nextGathering, shortTime, splitCountdown } from '@/lib/schedule';
 import { cx } from '@/lib/util';
 import { Icon } from './icons';
+import { GatheringActions, GatheringPicture } from './Church';
 
 function useNow(everyMs: number) {
   const [now, setNow] = useState<Date | null>(null);
@@ -102,11 +103,13 @@ export function GatheringCards({
   timeZone,
   showVenue,
   campus,
+  consentText,
 }: {
   gatherings: Gathering[];
   timeZone: string;
   showVenue: boolean;
   campus: string;
+  consentText?: string;
 }) {
   const now = useNow(60_000);
   const next = now ? nextGathering(gatherings, timeZone, now) : null;
@@ -121,6 +124,7 @@ export function GatheringCards({
             data-reveal=""
             style={{ ['--d' as string]: `${i * 80}ms` }}
           >
+            <GatheringPicture g={g} timeZone={timeZone} />
             <div className="gather-top">
               <span className="gather-day">{DAYS[g.day]}</span>
               {isNext && <span className={cx('badge', next?.live && 'badge-live')}>{next?.live ? 'Live now' : 'Next up'}</span>}
@@ -144,6 +148,7 @@ export function GatheringCards({
                 </a>
               )}
             </div>
+            <GatheringActions g={g} consentText={consentText} />
           </article>
         );
       })}

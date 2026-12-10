@@ -1,11 +1,12 @@
-import type { ReactNode } from 'react';
+﻿import type { ReactNode } from 'react';
 import type { SiteContent } from '@/lib/types';
 import { themeScript } from '@/lib/render';
 import { DAYS_SHORT, shortTime, sortByWeek } from '@/lib/schedule';
 import { safeColor, whatsappLink } from '@/lib/util';
 import { Effects } from './Effects';
 import { Header } from './Header';
-import { Icon, socialIcon } from './icons';
+import { Icon, SocialMark } from './icons';
+import { MemberProvider } from './Member';
 import { SmartLink } from './ui';
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(n) ? n : 1));
@@ -21,6 +22,7 @@ export function SiteFrame({ content, preview, children }: { content: SiteContent
 
   return (
     <>
+      <MemberProvider>
       <script dangerouslySetInnerHTML={{ __html: themeScript(t.defaultMode, t.allowToggle, intro) }} />
       <style dangerouslySetInnerHTML={{ __html: css }} />
       <a href="#main" className="skip-link">
@@ -64,11 +66,13 @@ export function SiteFrame({ content, preview, children }: { content: SiteContent
         cta={s.navCta}
         socials={s.socials}
         allowToggle={t.allowToggle}
+        kingschatLogo={s.links.kingschatLogo.src}
       />
       <main id="main" data-transitions={t.pageTransitions ? 'on' : 'off'}>
         {children}
       </main>
       <Footer content={content} />
+      </MemberProvider>
     </>
   );
 }
@@ -94,7 +98,7 @@ function Footer({ content }: { content: SiteContent }) {
             <div className="footer-socials">
               {socials.map((x) => (
                 <a key={x.id} href={x.url} target="_blank" rel="noopener noreferrer" className="icon-btn" aria-label={x.label || x.platform}>
-                  <Icon name={socialIcon[x.platform] || 'globe'} size={19} />
+                  <SocialMark platform={x.platform} size={19} kingschatLogo={s.links.kingschatLogo.src} />
                 </a>
               ))}
             </div>
@@ -123,6 +127,15 @@ function Footer({ content }: { content: SiteContent }) {
                 <SmartLink href={l.href}>{l.label}</SmartLink>
               </li>
             ))}
+            <li>
+              <SmartLink href="/account">My account</SmartLink>
+            </li>
+            <li>
+              <SmartLink href="/attend">Record attendance</SmartLink>
+            </li>
+            <li>
+              <SmartLink href="/privacy">Privacy policy</SmartLink>
+            </li>
           </ul>
         </div>
         <div>

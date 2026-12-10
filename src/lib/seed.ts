@@ -1,4 +1,5 @@
-import type { SiteContent } from './types';
+﻿import type { SiteContent } from './types';
+import { ABOUT_LEADERS, ATTEND_PAGE, HOME_LEADERS, HOME_LINKS, MEDIA_VIDEOS, MEDIA_YOUTUBE, PRIVACY_PAGE, SEED_RESOURCES } from './seed-extra';
 
 // Starter content. The live site uses this until the first "Publish" from /admin.
 // Anything in [SQUARE BRACKETS] is a placeholder to fill in from the admin page.
@@ -6,7 +7,7 @@ import type { SiteContent } from './types';
 const img = (src: string, alt: string) => ({ src, alt });
 
 export const seedContent: SiteContent = {
-  version: 1,
+  version: 2,
   settings: {
     siteName: 'BLW Campus Ministry · UFH Alice',
     shortName: 'BLW UFH Alice',
@@ -32,6 +33,7 @@ export const seedContent: SiteContent = {
     socials: [
       { id: 'ig', platform: 'instagram', label: '@blw_forthare_alice', url: 'https://www.instagram.com/blw_forthare_alice/' },
       { id: 'kc', platform: 'kingschat', label: 'KingsChat', url: '' },
+      { id: 'yt', platform: 'youtube', label: 'Pastor Chris on YouTube', url: 'https://www.youtube.com/@WatchPastorChris' },
     ],
     nav: [
       { label: 'About', href: '/about' },
@@ -73,13 +75,29 @@ export const seedContent: SiteContent = {
       contactSuccess: "Thanks for reaching out — we'll get back to you soon.",
     },
     announcement: { show: false, text: '', link: '' },
+    links: {
+      rhapsodyUrl: 'https://rhapsodyofrealities.org',
+      rhapsodyReadUrl: 'https://read.rhapsodyofrealities.org',
+      rhapsodyLogo: img('', 'Rhapsody of Realities'),
+      pcdlUrl: 'https://pcdl.co',
+      pcdlLogo: img('', 'Pastor Chris Digital Library'),
+      youtubeUrl: 'https://www.youtube.com/@WatchPastorChris',
+      youtubeChannel: 'UCOGnLDJABiBR8RDNbXbRqgA',
+      kingschatLogo: img('/images/kingschat.png', 'KingsChat'),
+    },
+    members: {
+      enabled: true,
+      consentText:
+        'I agree that BLW UFH Alice may keep my details to run the church register, follow up with me and contact me about gatherings, as set out in the privacy policy. I can ask for them to be changed or deleted at any time (POPIA).',
+      welcomeText: 'Welcome to the family! Here is everything your account can do.',
+    },
   },
 
   gatherings: [
-    { id: 'wed', name: 'Wednesday Prayer', day: 3, time: '19:00', durationMins: 120, venue: '[VENUE]', mapUrl: '', description: 'A midweek reset. We pray for campus, exams, family and nations.', accent: 'teal', hidden: false },
-    { id: 'fri', name: 'Friday Fellowship', day: 5, time: '19:00', durationMins: 150, venue: '[VENUE]', mapUrl: '', description: 'Worship, the Word and friends. Bring someone from your res.', accent: 'gold', hidden: false },
-    { id: 'sat', name: 'Saturday Prayer', day: 6, time: '09:00', durationMins: 120, venue: '[VENUE]', mapUrl: '', description: 'Start the weekend in prayer before the day takes over.', accent: 'violet', hidden: false },
-    { id: 'sun', name: 'Sunday Service', day: 0, time: '10:00', durationMins: 180, venue: '[VENUE]', mapUrl: '', description: 'Our main service — praise, worship and a word for your week.', accent: 'magenta', hidden: false },
+    { id: 'wed', name: 'Wednesday Prayer', day: 3, time: '19:00', durationMins: 120, venue: '[VENUE]', mapUrl: '', description: 'A midweek reset. We pray for campus, exams, family and nations.', accent: 'teal', hidden: false, image: img('', ''), imageDate: '' },
+    { id: 'fri', name: 'Friday Fellowship', day: 5, time: '19:00', durationMins: 150, venue: '[VENUE]', mapUrl: '', description: 'Worship, the Word and friends. Bring someone from your res.', accent: 'gold', hidden: false, image: img('', ''), imageDate: '' },
+    { id: 'sat', name: 'Saturday Prayer', day: 6, time: '09:00', durationMins: 120, venue: '[VENUE]', mapUrl: '', description: 'Start the weekend in prayer before the day takes over.', accent: 'violet', hidden: false, image: img('', ''), imageDate: '' },
+    { id: 'sun', name: 'Sunday Service', day: 0, time: '10:00', durationMins: 180, venue: '[VENUE]', mapUrl: '', description: 'Our main service — praise, worship and a word for your week.', accent: 'magenta', hidden: false, image: img('', ''), imageDate: '' },
   ],
 
   messages: [
@@ -132,6 +150,7 @@ export const seedContent: SiteContent = {
       linkLabel: 'Register',
       featured: true,
       hidden: false,
+      registration: { enabled: true, capacity: 0, closes: '', question: 'Which residence are you in?', attendance: true },
     },
   ],
 
@@ -143,9 +162,22 @@ export const seedContent: SiteContent = {
   ],
 
   cells: [
-    { id: 'cell-1', name: '[CELL NAME]', area: '[RESIDENCE / AREA]', meets: '[DAY · TIME]', leader: '[CELL LEADER]', contact: '' },
-    { id: 'cell-2', name: '[CELL NAME]', area: '[RESIDENCE / AREA]', meets: '[DAY · TIME]', leader: '[CELL LEADER]', contact: '' },
+    { id: 'cell-1', name: '[CELL NAME]', area: '[RESIDENCE / AREA]', meets: '[DAY · TIME]', leader: '[CELL LEADER]', contact: '', leaderPhoto: img('', '') },
+    { id: 'cell-2', name: '[CELL NAME]', area: '[RESIDENCE / AREA]', meets: '[DAY · TIME]', leader: '[CELL LEADER]', contact: '', leaderPhoto: img('', '') },
   ],
+
+  leaders: [
+    { id: 'ld-pastor', name: '[PASTOR / COORDINATOR NAME]', title: 'Pastor & Coordinator', group: 'pastor', department: '', photo: img('', ''), bio: '', contact: '', hidden: false },
+    { id: 'ld-vice', name: '[VICE COORDINATOR NAME]', title: 'Vice Coordinator', group: 'vice', department: '', photo: img('', ''), bio: '', contact: '', hidden: false },
+    { id: 'ld-tech', name: '[LEADER NAME]', title: 'Technical team leader', group: 'department', department: 'Technical', photo: img('', ''), bio: '', contact: '', hidden: false },
+    { id: 'ld-singers', name: '[LEADER NAME]', title: 'LoveWorld Singers leader', group: 'department', department: 'LoveWorld Singers', photo: img('', ''), bio: '', contact: '', hidden: false },
+    { id: 'ld-ushers', name: '[LEADER NAME]', title: 'Ushers leader', group: 'department', department: 'Ushers', photo: img('', ''), bio: '', contact: '', hidden: false },
+    { id: 'ld-prayer', name: '[LEADER NAME]', title: 'Prayer team manager', group: 'department', department: 'Prayer', photo: img('', ''), bio: '', contact: '', hidden: false },
+  ],
+
+  videos: [],
+
+  resources: SEED_RESOURCES,
 
   pages: [
     {
@@ -171,7 +203,9 @@ export const seedContent: SiteContent = {
           showCountdown: true,
           countdownVenueNote: 'Alice campus',
           marquee: ['PRAYER', 'WORSHIP', 'THE WORD', 'FELLOWSHIP', 'MENTORSHIP', 'ACADEMIC EXCELLENCE'],
+          typewriter: true,
         },
+        HOME_LINKS,
         { id: 'home-gatherings', type: 'gatherings', heading: 'This week on campus', intro: '', showAddAll: true, showVenue: true },
         {
           id: 'home-pillars',
@@ -189,6 +223,7 @@ export const seedContent: SiteContent = {
             { id: 'p5', title: 'Mentorship & academic excellence', text: 'Older students walking with younger ones — faith that shows up in your marks, your character and your future.' },
           ],
         },
+        HOME_LEADERS,
         { id: 'home-message', type: 'message', eyebrow: "From Sunday's message", primaryLabel: 'Listen to the message', rhapsodyLabel: "Today's Rhapsody of Realities", rhapsodyUrl: 'https://rhapsodyofrealities.org' },
         {
           id: 'home-gallery',
@@ -197,10 +232,10 @@ export const seedContent: SiteContent = {
           intro: '',
           layout: 'pinned',
           images: [
-            { id: 'g1', src: '/images/hall-prayer.webp', alt: 'Students praying together in the hall', caption: 'Praying together · [EVENT]' },
-            { id: 'g2', src: '/images/lecture-elijah.webp', alt: 'Fellowship in a packed lecture hall', caption: 'Fellowship in [LECTURE HALL]' },
-            { id: 'g3', src: '/images/lecture-romans.webp', alt: 'Preaching on Romans 5:17', caption: 'The Word · Romans 5:17' },
-            { id: 'g4', src: '/images/lecture-newcreation.webp', alt: 'Students listening during a service', caption: 'The Word · 2 Corinthians 5:17' },
+            { id: 'g1', src: '/images/hall-prayer.webp', alt: 'Students praying together in the hall', caption: 'Praying together · [EVENT]', video: '' },
+            { id: 'g2', src: '/images/lecture-elijah.webp', alt: 'Fellowship in a packed lecture hall', caption: 'Fellowship in [LECTURE HALL]', video: '' },
+            { id: 'g3', src: '/images/lecture-romans.webp', alt: 'Preaching on Romans 5:17', caption: 'The Word · Romans 5:17', video: '' },
+            { id: 'g4', src: '/images/lecture-newcreation.webp', alt: 'Students listening during a service', caption: 'The Word · 2 Corinthians 5:17', video: '' },
           ],
         },
         { id: 'home-events', type: 'events', heading: 'Coming up', intro: '', show: 'upcoming', limit: 3 },
@@ -231,6 +266,7 @@ export const seedContent: SiteContent = {
       blocks: [
         { id: 'about-header', type: 'pageHeader', eyebrow: 'About us', heading: 'A family on campus', highlight: '.', text: "We're the Believers' LoveWorld (BLW) Campus Ministry chapter at the University of Fort Hare's Alice campus, part of BLW SA Zone C.", image: img('/images/hall-prayer.webp', 'Students praying together') },
         { id: 'about-story', type: 'richText', eyebrow: 'Our story', heading: 'How it started', body: '[Tell the story of the chapter here — when it started, who started it, and what God has done since.]\n\nWe exist to bring students together for **prayer, worship, Bible study and fellowship**, and to support every student’s spiritual well-being and academic excellence through mentorship and community.', align: 'left' },
+        ABOUT_LEADERS,
         { id: 'about-blw', type: 'imageText', eyebrow: "Believers' LoveWorld", heading: 'Part of a global family', body: 'BLW Campus Ministry serves universities and colleges around the world. It is part of the ministry founded by **Pastor Chris Oyakhilome**, also known as LoveWorld or Christ Embassy.', image: img('/images/blw-global-church.png', 'BLW Global Church'), imageSide: 'right', link: { label: '', href: '' } },
         { id: 'about-scripture', type: 'scripture', text: 'If anyone is in Christ, he is a new creation; old things have passed away; behold, all things have become new.', reference: '2 Corinthians 5:17 (NKJV)', note: '' },
         { id: 'about-cta', type: 'cta', heading: 'Come and see.', text: 'The best way to know us is to spend a Friday night with us.', primary: { label: 'Plan your first visit', href: '/new-here' }, secondary: { label: 'See gatherings', href: '/gatherings' } },
@@ -280,7 +316,9 @@ export const seedContent: SiteContent = {
       blocks: [
         { id: 'media-header', type: 'pageHeader', eyebrow: 'Media', heading: 'The Word, all week', highlight: '.', text: 'Catch up on Sunday messages, browse photos and read today’s Rhapsody of Realities.', image: img('', '') },
         { id: 'media-message', type: 'message', eyebrow: 'Latest message', primaryLabel: 'Listen to the message', rhapsodyLabel: "Today's Rhapsody of Realities", rhapsodyUrl: 'https://rhapsodyofrealities.org' },
+        MEDIA_VIDEOS,
         { id: 'media-archive', type: 'messageArchive', heading: 'Past messages', intro: '', limit: 24 },
+        MEDIA_YOUTUBE,
         { id: 'media-rhapsody', type: 'rhapsody', heading: 'Rhapsody of Realities', text: 'The daily devotional that keeps the Word in front of you, every morning.', url: 'https://rhapsodyofrealities.org', buttonLabel: "Read today's devotional", image: img('', '') },
         {
           id: 'media-gallery',
@@ -289,10 +327,10 @@ export const seedContent: SiteContent = {
           intro: '',
           layout: 'grid',
           images: [
-            { id: 'mg1', src: '/images/hall-prayer.webp', alt: 'Students praying together in the hall', caption: '' },
-            { id: 'mg2', src: '/images/lecture-elijah.webp', alt: 'Fellowship in a packed lecture hall', caption: '' },
-            { id: 'mg3', src: '/images/lecture-romans.webp', alt: 'Preaching on Romans 5:17', caption: '' },
-            { id: 'mg4', src: '/images/lecture-newcreation.webp', alt: 'Students listening during a service', caption: '' },
+            { id: 'mg1', src: '/images/hall-prayer.webp', alt: 'Students praying together in the hall', caption: '', video: '' },
+            { id: 'mg2', src: '/images/lecture-elijah.webp', alt: 'Fellowship in a packed lecture hall', caption: '', video: '' },
+            { id: 'mg3', src: '/images/lecture-romans.webp', alt: 'Preaching on Romans 5:17', caption: '', video: '' },
+            { id: 'mg4', src: '/images/lecture-newcreation.webp', alt: 'Students listening during a service', caption: '', video: '' },
           ],
         },
       ],
@@ -356,6 +394,8 @@ export const seedContent: SiteContent = {
         { id: 'ct-prayer', type: 'prayer', heading: 'Prayer requests', text: 'Share a prayer request. Only the prayer team sees it.', buttonLabel: 'Send prayer request' },
       ],
     },
+    PRIVACY_PAGE,
+    ATTEND_PAGE,
     {
       id: 'give',
       slug: 'give',

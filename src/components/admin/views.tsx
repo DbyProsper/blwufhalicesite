@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 // The admin screens. Each one edits part of the draft through `update`; AdminApp saves and previews it.
 
@@ -27,7 +27,26 @@ import { cx, findPlaceholders, formatDate, lastSunday, latestMessage, normalizeC
 import { Btn, CollectionEditor, FieldsEditor, move } from './fields';
 import { MediaLibrary } from './MediaLibrary';
 
-export type ViewId = 'home' | 'message' | 'gatherings' | 'events' | 'pages' | 'people' | 'photos' | 'inbox' | 'settings' | 'history' | 'team';
+export type ViewId =
+  | 'home'
+  | 'message'
+  | 'gatherings'
+  | 'events'
+  | 'pages'
+  | 'people'
+  | 'photos'
+  | 'inbox'
+  | 'settings'
+  | 'history'
+  | 'team'
+  | 'leaders'
+  | 'library'
+  | 'responses'
+  | 'members'
+  | 'attendance'
+  | 'followup'
+  | 'analytics'
+  | 'departments';
 
 export type Focus = { pageId?: string; blockId?: string; itemId?: string; group?: string; tab?: string };
 
@@ -979,7 +998,7 @@ export function HistoryView({
 /* ---------- Team ---------- */
 
 export function TeamView({ mode }: ViewProps & { mode: 'local' | 'supabase' }) {
-  const [admins, setAdmins] = useState<{ email: string; added_at: string; added_by: string | null }[] | null>(null);
+  const [admins, setAdmins] = useState<{ email: string; added_at: string; added_by: string | null; super: boolean }[] | null>(null);
   const [me, setMe] = useState('');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -1035,9 +1054,29 @@ export function TeamView({ mode }: ViewProps & { mode: 'local' | 'supabase' }) {
     load();
   };
 
+  const iAmSuper = !!admins?.find((a) => a.email === me)?.super;
+  const toggleSuper = async (target: string, value: boolean) => {
+    const q = value
+      ? `Make ${target} a superadmin? They will be able to add and remove admins, including you.`
+      : `Take superadmin rights away from ${target}?`;
+    if (!window.confirm(q)) return;
+    setError('');
+    const res = await fetch('/api/admin/team', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: target, super: value }) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) return setError(out.error || 'Could not change that.');
+    load();
+  };
+
   return (
     <>
-      <ViewHead title="Team" intro="People who can edit and publish the website." />
+      <ViewHead
+        title="Team"
+        intro={
+          iAmSuper
+            ? 'People who can edit and publish the website. As a superadmin you can also make other superadmins and remove admins.'
+            : 'People who can edit and publish the website. Only a superadmin can remove admins.'
+        }
+      />
       <div className="a-card a-pad">
         <label className="a-label" htmlFor="new-admin">
           Add an admin by email
@@ -1070,12 +1109,18 @@ export function TeamView({ mode }: ViewProps & { mode: 'local' | 'supabase' }) {
               <div>
                 <strong>{a.email}</strong>
                 {a.email === me && <span className="a-pill a-pill-live">You</span>}
+                {a.super && <span className="a-pill">Superadmin</span>}
                 <span className="a-muted">Added {fmtStamp(a.added_at)}{a.added_by ? ` by ${a.added_by}` : ''}</span>
               </div>
-              {a.email !== me && (
-                <Btn small kind="danger" onClick={() => remove(a.email)}>
-                  Remove
-                </Btn>
+              {iAmSuper && a.email !== me && (
+                <div className="a-row">
+                  <Btn small kind="ghost" onClick={() => toggleSuper(a.email, !a.super)}>
+                    {a.super ? 'Remove superadmin' : 'Make superadmin'}
+                  </Btn>
+                  <Btn small kind="danger" onClick={() => remove(a.email)}>
+                    Remove
+                  </Btn>
+                </div>
               )}
             </li>
           ))}

@@ -1,5 +1,6 @@
-import type { SiteContent } from './types';
+import type { Block, Cell, EventItem, Gathering, Page, SiteContent } from './types';
 import { seedContent } from './seed';
+import { ABOUT_LEADERS, ATTEND_PAGE, HOME_LEADERS, HOME_LINKS, MEDIA_VIDEOS, MEDIA_YOUTUBE, PRIVACY_PAGE } from './seed-extra';
 
 export function uid(prefix = 'id') {
   return `${prefix}-${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-4)}`;
@@ -121,18 +122,61 @@ export function withDefaults<T>(value: unknown, base: T): T {
   return out as T;
 }
 
+const blankImg = { src: '', alt: '' };
+const ITEM_DEFAULTS = {
+  gathering: { image: blankImg, imageDate: '' },
+  event: { registration: { enabled: false, capacity: 0, closes: '', question: '', attendance: false } },
+  cell: { leaderPhoto: blankImg },
+};
+
+function eachWithDefaults<T>(list: unknown, fallback: T[], base: Partial<T>): T[] {
+  if (!Array.isArray(list)) return fallback;
+  return list.filter(isObj).map((item) => withDefaults(item, base as T));
+}
+
+function normalizeBlock(b: Block): Block {
+  if (b.type === 'hero') return { ...b, typewriter: b.typewriter ?? true };
+  if (b.type === 'gallery') return { ...b, images: (b.images || []).map((i) => ({ ...i, video: i.video ?? '' })) };
+  return b;
+}
+
+/** Content saved before version 2 gets the new sections: leaders, quick links, videos, privacy and attendance pages. */
+function upgradePages(pages: Page[]): Page[] {
+  const out = pages.map((p) => ({ ...p, blocks: [...p.blocks] }));
+  const insertAfter = (page: Page | undefined, block: Block, afterType: Block['type']) => {
+    if (!page || page.blocks.some((x) => x.type === block.type)) return;
+    const at = page.blocks.findIndex((x) => x.type === afterType);
+    page.blocks.splice(at < 0 ? page.blocks.length : at + 1, 0, block);
+  };
+  const home = out.find((p) => p.slug === '');
+  insertAfter(home, HOME_LINKS, 'hero');
+  insertAfter(home, HOME_LEADERS, 'pillars');
+  insertAfter(out.find((p) => p.slug === 'about'), ABOUT_LEADERS, 'richText');
+  const media = out.find((p) => p.slug === 'media');
+  insertAfter(media, MEDIA_VIDEOS, 'message');
+  insertAfter(media, MEDIA_YOUTUBE, 'messageArchive');
+  if (!out.some((p) => p.slug === PRIVACY_PAGE.slug)) out.push(PRIVACY_PAGE);
+  if (!out.some((p) => p.slug === ATTEND_PAGE.slug)) out.push(ATTEND_PAGE);
+  return out;
+}
+
 /** Make sure stored content has every field this version of the site expects. */
 export function normalizeContent(raw: unknown): SiteContent {
-  const c = (isObj(raw) ? raw : {}) as Partial<SiteContent>;
+  const c = (isObj(raw) ? raw : {}) as Partial<SiteContent> & { version?: number };
+  let pages = Array.isArray(c.pages) && c.pages.length ? c.pages : seedContent.pages;
+  if ((c.version ?? 1) < 2 && pages !== seedContent.pages) pages = upgradePages(pages);
   return {
-    version: 1,
+    version: 2,
     settings: withDefaults(c.settings, seedContent.settings),
-    gatherings: Array.isArray(c.gatherings) ? c.gatherings : seedContent.gatherings,
+    gatherings: eachWithDefaults(c.gatherings, seedContent.gatherings, ITEM_DEFAULTS.gathering as Partial<Gathering>),
     messages: Array.isArray(c.messages) ? c.messages : seedContent.messages,
-    events: Array.isArray(c.events) ? c.events : seedContent.events,
+    events: eachWithDefaults(c.events, seedContent.events, ITEM_DEFAULTS.event as Partial<EventItem>),
     ministries: Array.isArray(c.ministries) ? c.ministries : seedContent.ministries,
-    cells: Array.isArray(c.cells) ? c.cells : seedContent.cells,
-    pages: Array.isArray(c.pages) && c.pages.length ? c.pages : seedContent.pages,
+    cells: eachWithDefaults(c.cells, seedContent.cells, ITEM_DEFAULTS.cell as Partial<Cell>),
+    leaders: Array.isArray(c.leaders) ? c.leaders : seedContent.leaders,
+    videos: Array.isArray(c.videos) ? c.videos : seedContent.videos,
+    resources: Array.isArray(c.resources) ? c.resources : seedContent.resources,
+    pages: pages.map((p) => ({ ...p, blocks: (p.blocks || []).map(normalizeBlock) })),
   };
 }
 

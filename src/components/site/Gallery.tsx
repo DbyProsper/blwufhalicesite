@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 // "pinned": the section sticks while the photos slide sideways as you scroll down.
 // Falls back to a swipeable row on small screens and for people who prefer less motion.
@@ -7,13 +7,14 @@ import { useEffect, useRef, useState } from 'react';
 import type { GalleryBlock } from '@/lib/types';
 import { cx } from '@/lib/util';
 import { Img } from './ui';
+import { MutedVideo } from './ExtrasClient';
 
 type Item = GalleryBlock['images'][number];
 
 function Card({ item, i }: { item: Item; i: number }) {
   return (
     <figure className="gal-card" style={{ ['--d' as string]: `${(i % 4) * 70}ms` }}>
-      <Img img={{ src: item.src, alt: item.alt }} />
+      {item.video ? <MutedVideo src={item.video} poster={item.src} title={item.alt || item.caption} /> : <Img img={{ src: item.src, alt: item.alt }} />}
       {item.caption && <figcaption>{item.caption}</figcaption>}
     </figure>
   );

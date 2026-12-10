@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+﻿import type { SVGProps } from 'react';
 
 const paths = {
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
@@ -89,6 +89,23 @@ const paths = {
   ),
   sparkle: <path d="M12 3c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8Z" />,
   download: <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" />,
+  user: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </>
+  ),
+  bell: <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Zm4 4a2 2 0 0 0 4 0" />,
+  volume: <path d="M4 9.5h4L13 5v14l-5-4.5H4v-5ZM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />,
+  mute: <path d="M4 9.5h4L13 5v14l-5-4.5H4v-5ZM17 9.5l5 5M22 9.5l-5 5" />,
+  bookmark: <path d="M6 3.5h12v17l-6-4-6 4v-17Z" />,
+  logout: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />,
+  lock: (
+    <>
+      <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
+      <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof paths;
@@ -124,3 +141,15 @@ export const socialIcon: Record<string, IconName> = {
   email: 'mail',
   website: 'globe',
 };
+
+
+/** A social network's mark. KingsChat uses its own logo (Site settings → KingsChat logo). */
+export function SocialMark({ platform, size = 20, kingschatLogo }: { platform: string; size?: number; kingschatLogo?: string }) {
+  if (platform === 'kingschat') {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={kingschatLogo || '/images/kingschat.png'} alt="" width={size} height={size} className="social-logo" />
+    );
+  }
+  return <Icon name={socialIcon[platform] || 'globe'} size={size} />;
+}

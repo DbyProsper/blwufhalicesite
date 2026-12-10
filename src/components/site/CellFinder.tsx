@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useMemo, useState } from 'react';
 import type { Cell } from '@/lib/types';
@@ -65,7 +65,20 @@ export function CellFinder({
                   <Icon name="clock" size={16} /> {c.meets}
                 </p>
               )}
-              {c.leader && <p className="meta muted">Led by {c.leader}</p>}
+              {c.leader && (
+                <p className="cell-leader">
+                  {c.leaderPhoto?.src ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={c.leaderPhoto.src} alt={c.leaderPhoto.alt || c.leader} width={40} height={40} loading="lazy" />
+                  ) : (
+                    <span className="cell-leader-initial" aria-hidden="true">{c.leader.slice(0, 1)}</span>
+                  )}
+                  <span>
+                    <small>Cell leader</small>
+                    {c.leader}
+                  </span>
+                </p>
+              )}
               {link && (
                 <a className="chip-link" href={link} target="_blank" rel="noopener noreferrer">
                   <Icon name="whatsapp" size={16} /> Message the leader

@@ -1,10 +1,11 @@
-'use client';
+﻿'use client';
 
 // Form controls generated from the field lists in lib/schemas.ts.
 
 import { createContext, useContext, useId, useState, type ReactNode } from 'react';
 import type { Field } from '@/lib/schemas';
-import { cx, isPlaceholder } from '@/lib/util';
+import { cx, isPlaceholder, slugify, youtubeEmbed } from '@/lib/util';
+import { sb } from '@/lib/members';
 
 type Obj = Record<string, unknown>;
 
@@ -109,6 +110,72 @@ function StringsControl({ value, onChange, id }: { value: string[]; onChange: (v
         onChange(e.target.value.split('\n').map((s) => s.trim()).filter(Boolean));
       }}
     />
+  );
+}
+
+const VIDEO_MAX_MB = 50;
+
+/** Upload a video (or any file) straight to Supabase Storage from the browser, or paste a YouTube/file link. */
+function VideoControl({ src, onChange }: { src: string; onChange: (src: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const yt = youtubeEmbed(src);
+
+  async function upload(file: File) {
+    setError('');
+    const c = sb();
+    if (!c) return setError('Uploading needs the Supabase database. Paste a link instead.');
+    if (file.size > VIDEO_MAX_MB * 1024 * 1024) {
+      return setError(
+        `That file is ${(file.size / 1048576).toFixed(0)} MB. The limit is ${VIDEO_MAX_MB} MB: trim or compress it, or upload it to YouTube and paste the link.`,
+      );
+    }
+    setBusy(true);
+    const ext = (file.name.split('.').pop() || 'mp4').toLowerCase();
+    const base = slugify(file.name.replace(/\.[^.]+$/, '')).slice(0, 40) || 'video';
+    const path = `videos/${Date.now()}-${base}.${ext}`;
+    const { error: err } = await c.storage.from('media').upload(path, file, { contentType: file.type || undefined, upsert: false });
+    setBusy(false);
+    if (err) return setError(err.message);
+    onChange(c.storage.from('media').getPublicUrl(path).data.publicUrl);
+  }
+
+  return (
+    <div className="a-video">
+      {src ? (
+        <div className="a-video-preview">
+          {yt ? (
+            <iframe src={yt} title="Video preview" allowFullScreen />
+          ) : (
+            <video src={src} controls muted playsInline preload="metadata" />
+          )}
+        </div>
+      ) : null}
+      <div className="a-row">
+        <label className={cx('a-btn a-btn-default a-btn-sm', busy && 'is-busy')}>
+          {busy ? 'Uploading…' : src ? 'Replace with upload' : 'Upload a video'}
+          <input
+            type="file"
+            accept="video/mp4,video/webm,video/quicktime,audio/mpeg,application/pdf"
+            hidden
+            disabled={busy}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) void upload(f);
+            }}
+          />
+        </label>
+        {src && (
+          <Btn small kind="ghost" onClick={() => onChange('')}>
+            Remove
+          </Btn>
+        )}
+      </div>
+      <input className="a-input" placeholder="…or paste a YouTube or video link" value={src} onChange={(e) => onChange(e.target.value)} />
+      <span className="a-help">MP4 works on every phone. Up to {VIDEO_MAX_MB} MB; longer videos are best on YouTube.</span>
+      {error && <span className="a-error">{error}</span>}
+    </div>
   );
 }
 
@@ -233,6 +300,14 @@ export function FieldControl({ field, value, onChange }: { field: Field; value: 
         </div>
       );
     }
+    case 'video':
+      return (
+        <div className="a-field">
+          <Label field={field} />
+          <VideoControl src={str} onChange={onChange} />
+          {field.help && <span className="a-help">{field.help}</span>}
+        </div>
+      );
     case 'imageSrc':
       return (
         <div className="a-field">

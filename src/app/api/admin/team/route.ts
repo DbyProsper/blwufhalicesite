@@ -1,6 +1,6 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import { errorResponse, requireAdmin } from '@/lib/auth';
-import { addAdmin, listAdmins, removeAdmin } from '@/lib/store/admin';
+import { addAdmin, listAdmins, removeAdmin, setSuper } from '@/lib/store/admin';
 
 export async function GET(req: Request) {
   const who = await requireAdmin(req);
@@ -36,6 +36,21 @@ export async function DELETE(req: Request) {
   }
   try {
     await removeAdmin(email);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return errorResponse(err, 400);
+  }
+}
+
+
+export async function PATCH(req: Request) {
+  const who = await requireAdmin(req);
+  if (who instanceof NextResponse) return who;
+  const body = (await req.json().catch(() => ({}))) as { email?: string; super?: boolean };
+  const email = String(body.email || '').trim().toLowerCase();
+  if (!email || typeof body.super !== 'boolean') return NextResponse.json({ error: 'Which admin?' }, { status: 400 });
+  try {
+    await setSuper(email, body.super);
     return NextResponse.json({ ok: true });
   } catch (err) {
     return errorResponse(err, 400);

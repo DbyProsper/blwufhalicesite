@@ -1,14 +1,16 @@
-'use client';
+﻿'use client';
 
 // The admin screen: menu, editor, live preview of the draft, autosave, undo and Publish.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DraftInfo } from '@/lib/store/admin';
 import type { SiteContent } from '@/lib/types';
 import { supabaseBrowser } from '@/lib/supabase/browser';
 import { cx, findPlaceholders } from '@/lib/util';
 import { Btn, MediaCtx } from './fields';
 import { MediaLibrary } from './MediaLibrary';
+import { LeadersAdminView, LibraryView } from './views-content';
+import { AnalyticsView, AttendanceView, DepartmentsView, FollowUpView, MembersView, ResponsesView, useChurchAlerts } from './views-church';
 import {
   EventsView,
   GatheringsView,
@@ -38,16 +40,24 @@ type Props = {
 
 type SaveState = 'saved' | 'pending' | 'saving' | 'error' | 'conflict' | 'signed-out';
 
-const NAV: { id: ViewId; label: string; icon: string }[] = [
+const NAV: { id: ViewId; label: string; icon: string; section?: string }[] = [
   { id: 'home', label: 'Home', icon: '⌂' },
-  { id: 'message', label: 'Sunday message', icon: '✦' },
+  { id: 'message', label: 'Sunday message', icon: '✦', section: 'Website' },
   { id: 'gatherings', label: 'Gatherings', icon: '◷' },
   { id: 'events', label: 'Events', icon: '▦' },
   { id: 'pages', label: 'Pages & sections', icon: '▤' },
+  { id: 'leaders', label: 'Leaders on the website', icon: '♛' },
   { id: 'people', label: 'Ministries & cells', icon: '◎' },
+  { id: 'library', label: 'Videos & resources', icon: '▶' },
   { id: 'photos', label: 'Photos', icon: '▧' },
+  { id: 'responses', label: 'Responses', icon: '✔', section: 'Church' },
   { id: 'inbox', label: 'Inbox', icon: '✉' },
-  { id: 'settings', label: 'Site settings', icon: '⚙' },
+  { id: 'members', label: 'Members', icon: '☷' },
+  { id: 'attendance', label: 'Attendance', icon: '☑' },
+  { id: 'followup', label: 'Follow-up', icon: '☎' },
+  { id: 'analytics', label: 'Analytics', icon: '▲' },
+  { id: 'departments', label: 'Leaders & departments', icon: '⚑' },
+  { id: 'settings', label: 'Site settings', icon: '⚙', section: 'Admin' },
   { id: 'history', label: 'History', icon: '↺' },
   { id: 'team', label: 'Team', icon: '☺' },
 ];
@@ -76,6 +86,9 @@ function changedSections(draft: SiteContent, live: SiteContent | null): string[]
     ['events', 'Events'],
     ['ministries', 'Ministry teams'],
     ['cells', 'Cells'],
+    ['leaders', 'Leaders'],
+    ['videos', 'Videos'],
+    ['resources', 'Department resources'],
   ];
   for (const [k, label] of lists) if (stable(draft[k]) !== stable(live[k])) out.push(label);
   for (const p of draft.pages) {
@@ -358,6 +371,7 @@ export function AdminApp({ initial, mode, email, supabaseUrl, supabaseKey }: Pro
 
   /* ----- navigation ----- */
   const [view, setView] = useState<ViewId>('home');
+  const alerts = useChurchAlerts(mode === 'supabase');
   const [focus, setFocus] = useState<Focus>({});
   const [focusKey, setFocusKey] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -435,14 +449,18 @@ export function AdminApp({ initial, mode, email, supabaseUrl, supabaseKey }: Pro
             </button>
           </div>
           <nav className="a-nav" aria-label="Admin">
-            {NAV.map((n) => (
-              <button key={n.id} type="button" className={cx('a-nav-item', view === n.id && 'is-active')} onClick={() => go(n.id)}>
-                <span className="a-nav-icon" aria-hidden="true">
-                  {n.icon}
-                </span>
-                {n.label}
-                {n.id === 'inbox' && !!inboxNew && <span className="a-badge">{inboxNew}</span>}
-              </button>
+            {NAV.filter((n) => mode === 'supabase' || !['responses', 'members', 'attendance', 'followup', 'analytics', 'departments'].includes(n.id)).map((n) => (
+              <Fragment key={n.id}>
+                {n.section && <span className="a-nav-section">{n.section}</span>}
+                <button type="button" className={cx('a-nav-item', view === n.id && 'is-active')} onClick={() => go(n.id)}>
+                  <span className="a-nav-icon" aria-hidden="true">
+                    {n.icon}
+                  </span>
+                  {n.label}
+                  {n.id === 'inbox' && !!inboxNew && <span className="a-badge">{inboxNew}</span>}
+                  {n.id === 'responses' && !!alerts.unread && <span className="a-badge">{alerts.unread}</span>}
+                </button>
+              </Fragment>
             ))}
           </nav>
           <div className="a-side-foot">
@@ -538,6 +556,14 @@ export function AdminApp({ initial, mode, email, supabaseUrl, supabaseKey }: Pro
               {view === 'settings' && <SettingsView {...props} />}
               {view === 'history' && <HistoryView {...props} published={published} dirty={dirty} />}
               {view === 'team' && <TeamView {...props} mode={mode} />}
+              {view === 'leaders' && <LeadersAdminView {...props} />}
+              {view === 'library' && <LibraryView {...props} />}
+              {view === 'responses' && <ResponsesView {...props} onSeen={alerts.refresh} />}
+              {view === 'members' && <MembersView {...props} />}
+              {view === 'attendance' && <AttendanceView {...props} />}
+              {view === 'followup' && <FollowUpView {...props} />}
+              {view === 'analytics' && <AnalyticsView {...props} />}
+              {view === 'departments' && <DepartmentsView {...props} />}
             </div>
           </main>
         </div>

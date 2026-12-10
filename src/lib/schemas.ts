@@ -1,7 +1,7 @@
-// What the admin can edit, field by field. The editor screens are generated from these lists,
+﻿// What the admin can edit, field by field. The editor screens are generated from these lists,
 // so adding a field here (and to types.ts) is all it takes to make it editable.
 
-import type { Block, BlockType, Cell, EventItem, Gathering, Message, Ministry, Page, Social } from './types';
+import type { Block, BlockType, Cell, EventItem, Gathering, Leader, Message, Ministry, Page, Resource, Social, VideoItem } from './types';
 import { uid } from './util';
 
 export type Option = { value: string | number; label: string };
@@ -16,6 +16,7 @@ export type Field =
   | (Base & { type: 'color' })
   | (Base & { type: 'image' }) // { src, alt }
   | (Base & { type: 'imageSrc' }) // plain src string
+  | (Base & { type: 'video' }) // plain src string: uploaded video/file or a link
   | (Base & { type: 'link' }) // { label, href }
   | (Base & { type: 'strings' }) // string[]
   | (Base & { type: 'list'; item: Field[]; itemLabel: string; titleKey?: string; make: () => Record<string, unknown> })
@@ -46,6 +47,8 @@ export const gatheringFields: Field[] = [
   { k: 'description', label: 'Short description', type: 'textarea', rows: 2 },
   { k: 'accent', label: 'Card colour', type: 'select', options: ACCENTS },
   { k: 'hidden', label: 'Hide this gathering', type: 'toggle', help: 'e.g. during exams or holidays.' },
+  { k: 'image', label: 'Picture for this week (optional)', type: 'image', help: 'Shown on the gathering card until the gathering below ends, then it disappears.' },
+  { k: 'imageDate', label: 'Show the picture until the gathering on', type: 'date', help: 'Leave empty to show it until the next time this gathering ends.' },
 ];
 
 export const messageFields: Field[] = [
@@ -76,6 +79,18 @@ export const eventFields: Field[] = [
   { k: 'linkLabel', label: 'Button text', type: 'text', placeholder: 'Register' },
   { k: 'featured', label: 'Feature this event (shown large)', type: 'toggle' },
   { k: 'hidden', label: 'Hide this event', type: 'toggle' },
+  {
+    k: 'registration',
+    label: 'Registration on this site',
+    type: 'group',
+    fields: [
+      { k: 'enabled', label: 'Let people register here', type: 'toggle', help: 'Registrations appear under Responses with analytics and a PDF.' },
+      { k: 'capacity', label: 'Places (0 = no limit)', type: 'number', min: 0, max: 100000 },
+      { k: 'closes', label: 'Registration closes on', type: 'date', help: 'Leave empty to close on the event date.' },
+      { k: 'question', label: 'Extra question (optional)', type: 'text', placeholder: 'e.g. Which residence are you in?' },
+      { k: 'attendance', label: 'Open the attendance register on the day', type: 'toggle' },
+    ],
+  },
 ];
 
 export const ministryFields: Field[] = [
@@ -91,7 +106,71 @@ export const cellFields: Field[] = [
   { k: 'area', label: 'Residence / area', type: 'text' },
   { k: 'meets', label: 'When it meets', type: 'text', placeholder: 'e.g. Tuesdays · 7 PM' },
   { k: 'leader', label: 'Cell leader', type: 'text' },
+  { k: 'leaderPhoto', label: 'Cell leader photo', type: 'image' },
   { k: 'contact', label: 'WhatsApp number or link', type: 'text' },
+];
+
+export const leaderFields: Field[] = [
+  { k: 'name', label: 'Name', type: 'text' },
+  { k: 'title', label: 'Title', type: 'text', placeholder: 'e.g. Pastor & Coordinator' },
+  {
+    k: 'group',
+    label: 'Position',
+    type: 'select',
+    options: [
+      { value: 'pastor', label: 'Pastor / Coordinator (shown on the homepage)' },
+      { value: 'vice', label: 'Vice Coordinator' },
+      { value: 'department', label: 'Department leader' },
+      { value: 'other', label: 'Other leader' },
+    ],
+  },
+  { k: 'department', label: 'Department (for department leaders)', type: 'text', placeholder: 'e.g. Technical' },
+  { k: 'photo', label: 'Photo', type: 'image' },
+  { k: 'bio', label: 'A line about them (optional)', type: 'textarea', rows: 2 },
+  { k: 'contact', label: 'WhatsApp number (optional)', type: 'text' },
+  { k: 'hidden', label: 'Hide', type: 'toggle' },
+];
+
+export const videoFields: Field[] = [
+  { k: 'title', label: 'Title', type: 'text' },
+  { k: 'speaker', label: 'Speaker', type: 'text', placeholder: 'e.g. Pastor Chris' },
+  { k: 'date', label: 'Date', type: 'date' },
+  {
+    k: 'category',
+    label: 'Category',
+    type: 'select',
+    options: [
+      { value: 'pastor-chris', label: 'Pastor Chris' },
+      { value: 'service', label: 'Our services' },
+      { value: 'music', label: 'Music' },
+      { value: 'testimony', label: 'Testimonies' },
+      { value: 'other', label: 'Other' },
+    ],
+  },
+  { k: 'src', label: 'Video', type: 'video', help: 'Upload a video (up to 50 MB) or paste a YouTube link.' },
+  { k: 'poster', label: 'Cover picture (optional)', type: 'image' },
+  { k: 'description', label: 'Description', type: 'textarea', rows: 2 },
+  { k: 'downloadable', label: 'Signed-in members may download it', type: 'toggle' },
+  { k: 'hidden', label: 'Hide', type: 'toggle' },
+];
+
+export const AUDIENCES: Option[] = [
+  { value: 'everyone', label: 'Everyone (public)' },
+  { value: 'members', label: 'Signed-in members' },
+  { value: 'technical', label: 'Technical team' },
+  { value: 'singers', label: 'LoveWorld Singers' },
+  { value: 'ushers', label: 'Ushers' },
+  { value: 'prayer', label: 'Prayer team' },
+  { value: 'leaders', label: 'Leaders' },
+];
+
+export const resourceFields: Field[] = [
+  { k: 'title', label: 'Title', type: 'text' },
+  { k: 'audience', label: 'Who it is for', type: 'select', options: AUDIENCES },
+  { k: 'category', label: 'Category', type: 'text', placeholder: 'e.g. Sound engineering, Music, Lyrics, Message' },
+  { k: 'url', label: 'File or link', type: 'video', help: 'Paste a YouTube or any link, or upload a video, picture or file.' },
+  { k: 'description', label: 'Description', type: 'textarea', rows: 2 },
+  { k: 'hidden', label: 'Hide', type: 'toggle' },
 ];
 
 export const socialFields: Field[] = [
@@ -116,6 +195,8 @@ export const socialFields: Field[] = [
 ];
 
 export const newGathering = (): Gathering => ({
+  image: { src: '', alt: '' },
+  imageDate: '',
   id: uid('g'),
   name: 'New gathering',
   day: 5,
@@ -153,10 +234,14 @@ export const newEvent = (): EventItem => ({
   linkLabel: 'Register',
   featured: false,
   hidden: false,
+  registration: { enabled: true, capacity: 0, closes: '', question: '', attendance: true },
 });
 
 export const newMinistry = (): Ministry => ({ id: uid('min'), name: 'New team', description: '', leader: '', contact: '', image: { src: '', alt: '' } });
-export const newCell = (): Cell => ({ id: uid('cell'), name: 'New cell', area: '', meets: '', leader: '', contact: '' });
+export const newCell = (): Cell => ({ id: uid('cell'), name: 'New cell', area: '', meets: '', leader: '', contact: '', leaderPhoto: { src: '', alt: '' } });
+export const newLeader = (): Leader => ({ id: uid('ld'), name: '', title: '', group: 'department', department: '', photo: { src: '', alt: '' }, bio: '', contact: '', hidden: false });
+export const newVideo = (): VideoItem => ({ id: uid('v'), title: 'New video', speaker: '', date: '', category: 'pastor-chris', src: '', poster: { src: '', alt: '' }, description: '', downloadable: true, hidden: false });
+export const newResource = (): Resource => ({ id: uid('r'), audience: 'technical', category: '', title: 'New resource', url: '', description: '', hidden: false });
 export const newSocial = (): Social => ({ id: uid('s'), platform: 'instagram', label: '', url: '' });
 
 /* ---------- site settings ---------- */
@@ -330,6 +415,44 @@ export const settingsGroups: { id: string; title: string; help?: string; fields:
     ],
   },
   {
+    id: 'links',
+    title: 'Rhapsody, PCDL, YouTube & KingsChat',
+    help: 'Links and logos for the homepage buttons. Upload the official logos here.',
+    fields: [
+      {
+        k: 'links',
+        label: '',
+        type: 'group',
+        fields: [
+          { k: 'rhapsodyUrl', label: 'Rhapsody of Realities link', type: 'url' },
+          { k: 'rhapsodyReadUrl', label: 'Read Rhapsody online link', type: 'url', help: 'Opened inside the site where the Rhapsody site allows it.' },
+          { k: 'rhapsodyLogo', label: 'Rhapsody logo', type: 'image' },
+          { k: 'pcdlUrl', label: 'Pastor Chris Digital Library link', type: 'url' },
+          { k: 'pcdlLogo', label: 'PCDL logo', type: 'image' },
+          { k: 'youtubeUrl', label: 'YouTube channel link', type: 'url' },
+          { k: 'youtubeChannel', label: 'YouTube channel ID or @handle (for the video list)', type: 'text' },
+          { k: 'kingschatLogo', label: 'KingsChat logo', type: 'image' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'members',
+    title: 'Member accounts',
+    fields: [
+      {
+        k: 'members',
+        label: '',
+        type: 'group',
+        fields: [
+          { k: 'enabled', label: 'Let people create accounts', type: 'toggle' },
+          { k: 'consentText', label: 'Consent text shown when they save their details', type: 'textarea', rows: 3 },
+          { k: 'welcomeText', label: 'Welcome message after sign-up', type: 'textarea', rows: 2 },
+        ],
+      },
+    ],
+  },
+  {
     id: 'forms',
     title: 'Form messages',
     fields: [
@@ -401,6 +524,7 @@ export const BLOCKS: Record<BlockType, BlockInfo> = {
       { k: 'showCountdown', label: 'Show countdown to the next gathering', type: 'toggle' },
       { k: 'countdownVenueNote', label: 'Countdown place note', type: 'text', help: 'Shown when a gathering has no venue.' },
       { k: 'marquee', label: 'Scrolling words', type: 'strings', help: 'One per line.' },
+      { k: 'typewriter', label: 'Type the heading out letter by letter, again and again', type: 'toggle' },
     ],
     make: () => ({
       id: uid('b'),
@@ -416,6 +540,7 @@ export const BLOCKS: Record<BlockType, BlockInfo> = {
       showCountdown: true,
       countdownVenueNote: '',
       marquee: [],
+      typewriter: true,
     }),
   },
   pageHeader: {
@@ -494,8 +619,8 @@ export const BLOCKS: Record<BlockType, BlockInfo> = {
     make: () => ({ id: uid('b'), type: 'messageArchive', heading: 'Past messages', intro: '', limit: 12 }),
   },
   gallery: {
-    label: 'Photo gallery',
-    description: 'Photos that slide sideways as you scroll, a swipe row or a grid.',
+    label: 'Photo & video gallery',
+    description: 'Photos and videos that slide sideways as you scroll, a swipe row or a grid.',
     fields: [
       { k: 'heading', label: 'Heading', type: 'text' },
       { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
@@ -517,10 +642,11 @@ export const BLOCKS: Record<BlockType, BlockInfo> = {
           { k: 'src', label: 'Photo', type: 'imageSrc' },
           { k: 'alt', label: 'Describe the photo', type: 'text', help: 'For screen readers and Google.' },
           { k: 'caption', label: 'Caption (optional)', type: 'text' },
+          { k: 'video', label: 'Video instead (optional)', type: 'video', help: 'Plays muted; visitors tap to hear it. The photo is used as its cover.' },
         ],
-        itemLabel: 'photo',
+        itemLabel: 'photo or video',
         titleKey: 'caption',
-        make: () => ({ id: uid('img'), src: '', alt: '', caption: '' }),
+        make: () => ({ id: uid('img'), src: '', alt: '', caption: '', video: '' }),
       },
     ],
     make: () => ({ id: uid('b'), type: 'gallery', heading: 'Photos', intro: '', layout: 'grid', images: [] }),
@@ -760,6 +886,80 @@ export const BLOCKS: Record<BlockType, BlockInfo> = {
       { k: 'button', label: 'Button', type: 'link' },
     ],
     make: () => ({ id: uid('b'), type: 'give', heading: 'How to give', body: '', button: { label: '', href: '' } }),
+  },
+  leaders: {
+    label: 'Leaders',
+    description: 'The Pastor / Coordinator (and vice), or everyone with department leaders below. Edit people under Leaders.',
+    fields: [
+      { k: 'eyebrow', label: 'Small label', type: 'text' },
+      { k: 'heading', label: 'Heading', type: 'text' },
+      { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
+      {
+        k: 'layout',
+        label: 'Show',
+        type: 'select',
+        options: [
+          { value: 'feature', label: 'The Pastor / Coordinator (homepage)' },
+          { value: 'full', label: 'Pastor, vice and every department leader' },
+        ],
+      },
+    ],
+    make: () => ({ id: uid('b'), type: 'leaders', eyebrow: 'Leadership', heading: 'Our leaders', intro: '', layout: 'full' }),
+  },
+  quickLinks: {
+    label: 'Rhapsody, PCDL & YouTube',
+    description: 'Logo buttons for Rhapsody of Realities, the Pastor Chris Digital Library and YouTube. Links and logos are in Site settings.',
+    fields: [
+      { k: 'heading', label: 'Heading', type: 'text' },
+      { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
+      { k: 'showRhapsody', label: 'Show Rhapsody of Realities', type: 'toggle' },
+      { k: 'showPcdl', label: 'Show PCDL', type: 'toggle' },
+      { k: 'showYoutube', label: 'Show YouTube', type: 'toggle' },
+    ],
+    make: () => ({ id: uid('b'), type: 'quickLinks', heading: 'The Word, every day', intro: '', showRhapsody: true, showPcdl: true, showYoutube: true }),
+  },
+  videoLibrary: {
+    label: 'Video library',
+    description: 'Videos you uploaded under Videos, with save and download for members.',
+    fields: [
+      { k: 'heading', label: 'Heading', type: 'text' },
+      { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
+      {
+        k: 'category',
+        label: 'Which videos',
+        type: 'select',
+        options: [
+          { value: 'all', label: 'All' },
+          { value: 'pastor-chris', label: 'Pastor Chris' },
+          { value: 'service', label: 'Our services' },
+          { value: 'music', label: 'Music' },
+          { value: 'testimony', label: 'Testimonies' },
+          { value: 'other', label: 'Other' },
+        ],
+      },
+      { k: 'limit', label: 'How many', type: 'number', min: 1, max: 100 },
+    ],
+    make: () => ({ id: uid('b'), type: 'videoLibrary', heading: 'Videos', intro: '', category: 'all', limit: 12 }),
+  },
+  youtubeChannel: {
+    label: 'YouTube channel',
+    description: 'The latest videos from a YouTube channel, playable here.',
+    fields: [
+      { k: 'heading', label: 'Heading', type: 'text' },
+      { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
+      { k: 'channel', label: 'Channel ID or @handle', type: 'text', help: 'e.g. @WatchPastorChris' },
+      { k: 'limit', label: 'How many', type: 'number', min: 1, max: 15 },
+    ],
+    make: () => ({ id: uid('b'), type: 'youtubeChannel', heading: 'Watch Pastor Chris', intro: '', channel: 'UCOGnLDJABiBR8RDNbXbRqgA', limit: 12 }),
+  },
+  attend: {
+    label: 'Attendance register',
+    description: 'Lets people mark themselves present at a gathering that is on now.',
+    fields: [
+      { k: 'heading', label: 'Heading', type: 'text' },
+      { k: 'text', label: 'Text', type: 'textarea', rows: 2 },
+    ],
+    make: () => ({ id: uid('b'), type: 'attend', heading: 'You’re here!', text: '' }),
   },
 };
 

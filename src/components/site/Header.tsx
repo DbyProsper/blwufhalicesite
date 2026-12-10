@@ -1,11 +1,12 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ImageRef, Link as LinkT, Social } from '@/lib/types';
 import { cx, isExternal } from '@/lib/util';
-import { Icon, socialIcon } from './icons';
+import { Icon, SocialMark } from './icons';
+import { useMember } from './Member';
 
 function NavLink({ href, className, children, onClick }: { href: string; className?: string; children: React.ReactNode; onClick?: () => void }) {
   if (isExternal(href)) {
@@ -24,6 +25,7 @@ function NavLink({ href, className, children, onClick }: { href: string; classNa
 
 export function ThemeToggle({ className }: { className?: string }) {
   const [mode, setMode] = useState<'dark' | 'light' | null>(null);
+  const { member, savePrefs } = useMember();
   useEffect(() => {
     setMode(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
   }, []);
@@ -36,6 +38,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       localStorage.setItem('blw-theme', next);
     } catch {}
     setMode(next);
+    if (member) void savePrefs({ theme: next });
     window.setTimeout(() => root.classList.remove('theme-swap'), 450);
   };
   return (
@@ -58,6 +61,7 @@ export function Header({
   cta,
   socials,
   allowToggle,
+  kingschatLogo,
 }: {
   shortName: string;
   logo: ImageRef;
@@ -65,11 +69,16 @@ export function Header({
   cta: LinkT;
   socials: Social[];
   allowToggle: boolean;
+  kingschatLogo?: string;
 }) {
+  const { ready, enabled, userId, member } = useMember();
+  const accountLabel = !userId ? 'Sign in' : member?.first_name ? member.first_name : 'My account';
   const raw = usePathname() || '/';
   const pathname = raw.replace(/^\/preview(?=\/|$)/, '') || '/';
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const [menuTop, setMenuTop] = useState<number | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -83,6 +92,8 @@ export function Header({
   useEffect(() => {
     document.documentElement.classList.toggle('menu-open', open);
     if (!open) return;
+    // The panel starts right under the header, wherever the header is (an announcement bar can push it down).
+    setMenuTop(Math.max(0, headerRef.current?.getBoundingClientRect().bottom ?? 0));
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -92,7 +103,8 @@ export function Header({
   const links = nav.filter((l) => l.label && l.href);
 
   return (
-    <header className={cx('site-header', scrolled && 'is-scrolled', open && 'is-open')}>
+    <>
+    <header ref={headerRef} className={cx('site-header', scrolled && 'is-scrolled', open && 'is-open')}>
       <div className="wrap header-row">
         <Link href="/" className="brand" aria-label={`${shortName} home`}>
           {logo?.src && (
@@ -112,6 +124,23 @@ export function Header({
 
         <div className="header-actions">
           {allowToggle && <ThemeToggle />}
+          {enabled && (
+            <Link
+              href="/account"
+              className={cx('icon-btn account-btn', !ready && 'is-loading', pathname === '/account' && 'is-active')}
+              aria-label={userId ? 'My account' : 'Sign in or create an account'}
+              title={userId ? 'My account' : 'Sign in'}
+              data-tour="account"
+            >
+              {member?.photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={member.photo} alt="" width={26} height={26} className="account-avatar" />
+              ) : (
+                <Icon name="user" size={19} />
+              )}
+              <span className="account-label">{accountLabel}</span>
+            </Link>
+          )}
           {cta?.label && cta?.href && (
             <NavLink href={cta.href} className="btn btn-gold btn-sm header-cta">
               {cta.label}
@@ -129,8 +158,18 @@ export function Header({
           </button>
         </div>
       </div>
+    </header>
 
-      <div id="mobile-menu" className="mobile-menu" hidden={!open}>
+    {/* Outside the header: the header's blur would otherwise trap this fixed panel inside its own box. */}
+    <div
+      id="mobile-menu"
+      className="mobile-menu"
+      hidden={!open}
+      style={menuTop !== null ? { top: menuTop } : undefined}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Menu"
+    >
         <nav aria-label="Mobile">
           {links.map((l, i) => (
             <NavLink
@@ -144,6 +183,12 @@ export function Header({
             </NavLink>
           ))}
         </nav>
+        {enabled && (
+          <NavLink href="/account" className="btn btn-ghost mobile-cta" onClick={() => setOpen(false)}>
+            <Icon name="user" size={18} />
+            <span>{userId ? 'My account' : 'Sign in / create account'}</span>
+          </NavLink>
+        )}
         {cta?.label && cta?.href && (
           <NavLink href={cta.href} className="btn btn-gold mobile-cta" onClick={() => setOpen(false)}>
             {cta.label}
@@ -154,11 +199,11 @@ export function Header({
             .filter((s) => s.url)
             .map((s) => (
               <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer" className="icon-btn" aria-label={s.label || s.platform}>
-                <Icon name={socialIcon[s.platform] || 'globe'} size={20} />
+                <SocialMark platform={s.platform} size={20} kingschatLogo={kingschatLogo} />
               </a>
             ))}
         </div>
-      </div>
-    </header>
+    </div>
+    </>
   );
 }

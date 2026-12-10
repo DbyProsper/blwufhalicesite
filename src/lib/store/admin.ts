@@ -1,4 +1,4 @@
-// Admin-only storage operations. Every caller must have passed requireAdmin() first.
+﻿// Admin-only storage operations. Every caller must have passed requireAdmin() first.
 // In Supabase mode these run as the signed-in admin, so row-level security is the second lock.
 
 import { MEDIA_BUCKET, MODE, SUPABASE_URL } from '../env';
@@ -167,12 +167,12 @@ export async function deleteSubmission(id: string) {
   if (error) throw new Error(error.message);
 }
 
-export type AdminRow = { email: string; added_at: string; added_by: string | null };
+export type AdminRow = { email: string; added_at: string; added_by: string | null; super: boolean };
 
 export async function listAdmins(): Promise<AdminRow[]> {
   if (MODE === 'local') return [];
   const sb = await supabaseForRequest();
-  const { data, error } = await sb.from('admins').select('email, added_at, added_by').order('added_at');
+  const { data, error } = await sb.from('admins').select('email, added_at, added_by, super').order('added_at');
   if (error) throw new Error(error.message);
   return data ?? [];
 }
@@ -187,6 +187,15 @@ export async function addAdmin(email: string, by: string) {
 export async function removeAdmin(email: string) {
   if (MODE === 'local') throw new Error('Team members need Supabase mode.');
   const sb = await supabaseForRequest();
-  const { error } = await sb.from('admins').delete().eq('email', email);
-  if (error) throw new Error(error.message);
+  const { data, error } = await sb.from('admins').delete().eq('email', email).select('email');
+  if (error) throw new Error(/super/i.test(error.message) ? 'At least one superadmin must remain.' : error.message);
+  if (!data?.length) throw new Error('Only a superadmin can remove admins.');
+}
+
+export async function setSuper(email: string, value: boolean) {
+  if (MODE === 'local') throw new Error('Team members need Supabase mode.');
+  const sb = await supabaseForRequest();
+  const { data, error } = await sb.from('admins').update({ super: value }).eq('email', email).select('email');
+  if (error) throw new Error(/super/i.test(error.message) ? 'At least one superadmin must remain.' : error.message);
+  if (!data?.length) throw new Error('Only a superadmin can change this.');
 }
