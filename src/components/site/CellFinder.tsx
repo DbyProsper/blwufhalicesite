@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { Cell } from '@/lib/types';
-import { whatsappLink } from '@/lib/util';
+import { focusStyle, whatsappLink } from '@/lib/util';
 import { Icon } from './icons';
 
 export function CellFinder({
@@ -69,7 +69,7 @@ export function CellFinder({
                 <p className="cell-leader">
                   {c.leaderPhoto?.src ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={c.leaderPhoto.src} alt={c.leaderPhoto.alt || c.leader} width={40} height={40} loading="lazy" />
+                    <img src={c.leaderPhoto.src} alt={c.leaderPhoto.alt || c.leader} width={40} height={40} loading="lazy" style={focusStyle(c.leaderPhoto.src)} />
                   ) : (
                     <span className="cell-leader-initial" aria-hidden="true">{c.leader.slice(0, 1)}</span>
                   )}

@@ -89,7 +89,7 @@ export type VideoItem = {
   hidden: boolean;
 };
 
-export type Audience = 'everyone' | 'members' | 'technical' | 'singers' | 'ushers' | 'prayer' | 'leaders';
+export type Audience = 'everyone' | 'members' | 'technical' | 'singers' | 'ushers' | 'prayer' | 'outreach' | 'hospitality' | 'leaders';
 
 export type Resource = {
   id: string;
@@ -108,6 +108,8 @@ export type Ministry = {
   leader: string;
   contact: string;
   image: ImageRef;
+  /** The department in the church register this team is, so its head shows here. */
+  dept?: string;
 };
 
 export type Cell = {
@@ -333,6 +335,8 @@ export type YoutubeChannelBlock = BlockBase & {
   heading: string;
   intro: string;
   channel: string;
+  /** One channel per line: "Name | channel ID or @handle". Search stays inside these. */
+  channels?: string;
   limit: number;
 };
 

@@ -1,12 +1,15 @@
-// Sections added with member accounts: leaders, Rhapsody/PCDL/YouTube buttons, the video library,
+﻿// Sections added with member accounts: leaders, Rhapsody/PCDL/YouTube buttons, the video library,
 // the YouTube channel and the attendance register.
 
 import type * as T from '@/lib/types';
-import { cx, whatsappLink } from '@/lib/util';
+import { cx, focusStyle, whatsappLink } from '@/lib/util';
 import { SectionHead, SmartLink } from './ui';
 import { Icon } from './icons';
 import { AttendPanel } from './Church';
-import { RhapsodyReader, Typewriter, VideoGrid, YoutubePlayer, type YtVideo } from './ExtrasClient';
+import { DeptHeadsGrid } from './DeptHeads';
+import { RhapsodyReader, Typewriter, VideoGrid } from './ExtrasClient';
+import { WatchHub } from './WatchHub';
+import { channelVideos, watchChannels } from '@/lib/youtube';
 import { nextGathering, DAYS, formatTime } from '@/lib/schedule';
 
 export { Typewriter };
@@ -30,7 +33,7 @@ function Portrait({ l, size }: { l: T.Leader; size: 'lg' | 'md' | 'sm' }) {
       <span className="leader-photo">
         {l.photo?.src ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={l.photo.src} alt={l.photo.alt || l.name} loading="lazy" />
+          <img src={l.photo.src} alt={l.photo.alt || l.name} loading="lazy" style={focusStyle(l.photo.src)} />
         ) : (
           <span className="leader-initial" aria-hidden="true">
             {(l.name || '?').trim().slice(0, 1)}
@@ -102,24 +105,36 @@ export function LeadersView({ b, ctx }: { b: T.LeadersBlock; ctx: Ctx }) {
             <Portrait key={l.id} l={l} size="md" />
           ))}
         </div>
-        {others.length > 0 && (
-          <>
-            <h3 className="leaders-sub" data-reveal="">
-              Department leaders
-            </h3>
-            <div className="leaders-grid">
-              {others.map((l) => (
-                <Portrait key={l.id} l={l} size="sm" />
-              ))}
-            </div>
-          </>
-        )}
+        <DeptHeadsGrid
+          fallback={
+            others.length > 0 && (
+              <>
+                <h3 className="leaders-sub" data-reveal="">
+                  Department leaders
+                </h3>
+                <div className="leaders-grid">
+                  {others.map((l) => (
+                    <Portrait key={l.id} l={l} size="sm" />
+                  ))}
+                </div>
+              </>
+            )
+          }
+        />
       </div>
     </Section>
   );
 }
 
 /* ---------- Rhapsody, PCDL, YouTube ---------- */
+
+/** Where the Watch section lives (normally the Media page); YouTube itself only if there is none. */
+function watchHref(ctx: Ctx) {
+  const page = ctx.content.pages.find((p) => !p.hidden && p.blocks.some((x) => x.type === 'youtubeChannel' && !x.hidden));
+  if (!page) return ctx.content.settings.links.youtubeUrl || 'https://www.youtube.com/@WatchPastorChris';
+  const blk = page.blocks.find((x) => x.type === 'youtubeChannel' && !x.hidden)!;
+  return `/${page.slug}#${blk.anchor || 'watch'}`;
+}
 
 export function QuickLinks({ b, ctx }: { b: T.QuickLinksBlock; ctx: Ctx }) {
   const L = ctx.content.settings.links;
@@ -149,16 +164,16 @@ export function QuickLinks({ b, ctx }: { b: T.QuickLinksBlock; ctx: Ctx }) {
             </a>
           )}
           {b.showYoutube && L.youtubeUrl && (
-            <a className="ql-card ql-youtube" href={L.youtubeUrl} target="_blank" rel="noopener noreferrer">
+            <SmartLink className="ql-card ql-youtube" href={watchHref(ctx)}>
               <span className="ql-logo ql-logo-yt">
                 <Icon name="youtube" size={34} />
               </span>
               <span className="ql-text">
                 <b>Watch Pastor Chris</b>
-                <small>On YouTube</small>
+                <small>Messages, music and past livestreams, right here</small>
               </span>
-              <Icon name="external" size={18} className="ql-arrow" />
-            </a>
+              <Icon name="arrow" size={18} className="ql-arrow" />
+            </SmartLink>
           )}
         </div>
       </div>
@@ -186,48 +201,19 @@ export function VideoLibrary({ b, ctx }: { b: T.VideoLibraryBlock; ctx: Ctx }) {
 
 /* ---------- YouTube channel ---------- */
 
-const decode = (s: string) =>
-  s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-
-async function channelId(channel: string): Promise<string> {
-  const c = channel.trim();
-  if (/^UC[\w-]{22}$/.test(c)) return c;
-  const handle = c.replace(/^https?:\/\/(www\.)?youtube\.com\//, '').replace(/^@?/, '@').split(/[/?]/)[0];
-  try {
-    const res = await fetch(`https://www.youtube.com/${encodeURIComponent(handle)}`, { next: { revalidate: 86400 } });
-    const html = await res.text();
-    return html.match(/"externalId":"(UC[\w-]{22})"/)?.[1] || '';
-  } catch {
-    return '';
-  }
-}
-
-async function latestVideos(channel: string): Promise<YtVideo[]> {
-  const id = await channelId(channel);
-  if (!id) return [];
-  try {
-    const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${id}`, { next: { revalidate: 3600 } });
-    if (!res.ok) return [];
-    const xml = await res.text();
-    return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)]
-      .map((m) => ({
-        id: m[1].match(/<yt:videoId>([^<]+)</)?.[1] || '',
-        title: decode(m[1].match(/<title>([^<]*)</)?.[1] || ''),
-        published: m[1].match(/<published>([^<]+)</)?.[1] || '',
-      }))
-      .filter((v) => v.id);
-  } catch {
-    return [];
-  }
-}
-
 export async function YoutubeChannel({ b, ctx }: { b: T.YoutubeChannelBlock; ctx: Ctx }) {
-  const channel = b.channel || ctx.content.settings.links.youtubeChannel;
-  if (!channel) return null;
-  const videos = (await latestVideos(channel)).slice(0, Math.max(1, Math.min(15, b.limit || 12)));
+  const main = b.channel || ctx.content.settings.links.youtubeChannel;
+  const channels = watchChannels(b.channels, main);
+  const limit = Math.max(1, Math.min(30, b.limit || 24));
+  let initialMode: 'top' | 'latest' = 'top';
+  let videos = (await channelVideos(channels[0].channel, 'top')).slice(0, limit);
+  if (!videos.length) {
+    initialMode = 'latest';
+    videos = (await channelVideos(channels[0].channel, 'latest')).slice(0, limit);
+  }
   const url = ctx.content.settings.links.youtubeUrl || 'https://www.youtube.com/@WatchPastorChris';
   return (
-    <Section b={b}>
+    <section id={b.anchor || 'watch'} className="section section-watch" data-block={b.type}>
       <div className="wrap">
         <SectionHead heading={b.heading} intro={b.intro}>
           <a className="btn btn-soft" href={url} target="_blank" rel="noopener noreferrer">
@@ -235,21 +221,17 @@ export async function YoutubeChannel({ b, ctx }: { b: T.YoutubeChannelBlock; ctx
             <span>Subscribe</span>
           </a>
         </SectionHead>
-        {videos.length ? (
-          <YoutubePlayer videos={videos} channelUrl={url} />
-        ) : (
-          <div className="empty">
-            <p>Watch the latest on YouTube.</p>
-            <a className="btn btn-gold" href={url} target="_blank" rel="noopener noreferrer">
-              <span>Open the channel</span>
-            </a>
-          </div>
-        )}
+        <WatchHub
+          blockId={b.id}
+          channels={channels.map((c) => ({ name: c.name }))}
+          initial={videos}
+          initialMode={initialMode}
+          channelUrl={url}
+        />
       </div>
-    </Section>
+    </section>
   );
 }
-
 /* ---------- attendance ---------- */
 
 export function AttendBlock({ b, ctx }: { b: T.AttendBlock; ctx: Ctx }) {

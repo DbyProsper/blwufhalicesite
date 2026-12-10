@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 // Church admin screens: responses (with live alerts), members, attendance, follow-up,
 // analytics and departments. They read and write Supabase straight from the browser;
@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { DEPTS, ROLES, deptName, errText, roleLabel, sb, telLink } from '@/lib/members';
 import { downloadCsv, downloadPdf } from '@/lib/pdf';
 import { cx, whatsappLink } from '@/lib/util';
-import { Btn } from './fields';
+import { Btn, ImageControl } from './fields';
 import { Modal, ViewHead, type ViewProps } from './views';
 
 type Row = {
@@ -27,6 +27,8 @@ type Row = {
   church_role: string;
   role_status: string;
   position: string | null;
+  lead_dept: string | null;
+  photo: string;
   followup_status: string;
   followup_note: string;
   source: string;
@@ -1299,7 +1301,7 @@ export function DepartmentsView(_: ViewProps) {
     <>
       <ViewHead
         title="Leaders & departments"
-        intro="Choose who leads. Leaders must have an account on the site. The pastor automatically becomes an admin; department leaders handle join requests, their team list and their WhatsApp group from their own account page."
+        intro="Only admins choose who leads. Leaders must have an account on the site. The pastor automatically becomes an admin. Each department has one head, and a person can head only one department: heads approve new members, post announcements and events, and manage their team and WhatsApp group from their account page. People who sign up as a head wait for your approval under Responses."
       />
       {error && <p className="a-error">{error}</p>}
       {saved && <p className="a-status-msg">{saved}</p>}
@@ -1328,19 +1330,35 @@ export function DepartmentsView(_: ViewProps) {
               <section key={d.key} className="a-card a-pad">
                 <h2 className="a-h2">{d.name}</h2>
                 <label className="a-field">
-                  <span className="a-label">Leader</span>
+                  <span className="a-label">Department head</span>
                   <Picker
                     value={d.leader_member_id || ''}
                     label={`${d.name} leader`}
                     onPick={async (id) => {
-                      const { error: e } = (await sb()?.from('departments').update({ leader_member_id: id }).eq('key', d.key)) ?? {};
+                      const { error: e } = (await sb()?.rpc('admin_set_dept_head', { p_dept: d.key, p_member: id })) ?? {};
                       if (e) return setError(errText(e));
-                      ok(`${d.name} leader saved.`);
+                      ok(id ? `${d.name} head saved. They can now approve members, post and create events.` : `${d.name} has no head now.`);
                       void loadD();
+                      void loadMembers();
                     }}
                   />
                 </label>
                 {leader && <Contact m={leader} />}
+                {leader && (
+                  <div className="a-field">
+                    <span className="a-label">Head’s photo (shown on Ministries, About and to members)</span>
+                    <ImageControl
+                      shape="circle"
+                      src={leader.photo || ''}
+                      onChange={async (src) => {
+                        const { error: e } = (await sb()?.from('members').update({ photo: src }).eq('id', leader.id)) ?? {};
+                        if (e) return setError(errText(e));
+                        ok('Photo saved.');
+                        void loadMembers();
+                      }}
+                    />
+                  </div>
+                )}
                 <label className="a-field">
                   <span className="a-label">WhatsApp group link</span>
                   <input

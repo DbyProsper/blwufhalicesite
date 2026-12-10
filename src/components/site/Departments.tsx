@@ -23,9 +23,21 @@ import { cx, slugify, todayIn, whatsappLink, youtubeEmbed } from '@/lib/util';
 import { Icon } from './icons';
 import { useMember } from './Member';
 import { SiteModal } from './Church';
+import { DeptBoard, HeadChip, useDeptHeads } from './DeptPosts';
 
-export function DepartmentArea({ resources, gatherings, events }: { resources: Resource[]; gatherings: Gathering[]; events: EventItem[] }) {
-  const { member, myDept, ledDept, isAdmin } = useMember();
+export function DepartmentArea({
+  resources,
+  gatherings,
+  events,
+  consentText,
+}: {
+  resources: Resource[];
+  gatherings: Gathering[];
+  events: EventItem[];
+  consentText?: string;
+}) {
+  const { member, myDept, ledDept, pendingDept, isAdmin } = useMember();
+  const heads = useDeptHeads();
   const [depts, setDepts] = useState<Department[]>([]);
   const load = useCallback(async () => {
     const { data } = (await sb()?.from('departments').select('*')) ?? {};
@@ -46,13 +58,31 @@ export function DepartmentArea({ resources, gatherings, events }: { resources: R
       r.audience === dept ||
       (r.audience === 'leaders' && (!!ledDept || ['pastor', 'vice-coordinator', 'dept-leader', 'cell-leader'].includes(member.church_role))));
   const mine = resources.filter(audience);
+  // Waiting for approval: they see what the department offers, but it stays locked.
+  const waiting = !dept && pendingDept ? pendingDept : null;
+  const waitingHead = member.church_role === 'dept-leader' && member.role_status === 'pending';
+  const locked = waiting ? resources.filter((r) => !r.hidden && r.audience === waiting && !mine.includes(r)) : [];
+  const head = heads.find((h) => h.dept === (dept || waiting));
 
   return (
     <div className="acct-grid">
+      {waiting && (
+        <section className="acct-card acct-wide acct-waiting">
+          <p className="eyebrow">Waiting for approval</p>
+          <h2 className="h3">{waitingHead ? `Head of the ${deptName(waiting)}` : deptName(waiting)}</h2>
+          <p>
+            {waitingHead
+              ? 'An admin confirms department heads. Once you are approved you can see the department’s resources, post announcements and create events.'
+              : `The head of the ${deptName(waiting)} approves new members. Until then the department’s resources stay locked.`}
+          </p>
+          {!waitingHead && head && <HeadChip head={head} text={`Hi ${head.first_name}! I asked to join the ${head.dept_name} on the website.`} />}
+        </section>
+      )}
       {dept && (
         <section className="acct-card acct-wide">
-          <p className="eyebrow">{ledDept ? 'You lead' : 'Your department'}</p>
+          <p className="eyebrow">{ledDept ? 'You are the head of' : 'Your department'}</p>
           <h2 className="h3">{deptName(dept)}</h2>
+          {!ledDept && head && <HeadChip head={head} text={`Hi ${head.first_name}!`} />}
           {d?.intro && <p>{d.intro}</p>}
           {d?.whatsapp_link ? (
             <a className="btn btn-soft btn-sm" href={d.whatsapp_link} target="_blank" rel="noopener noreferrer">
@@ -65,6 +95,7 @@ export function DepartmentArea({ resources, gatherings, events }: { resources: R
         </section>
       )}
 
+      {dept && <DeptBoard dept={dept} canPost={ledDept === dept} consentText={consentText} />}
       {ledDept && d && <LeaderTools dept={d} onSaved={load} />}
       {ledDept === 'prayer' && <PrayerRequests />}
       {isUsher && <UsherRegister gatherings={gatherings} events={events} />}
@@ -75,15 +106,33 @@ export function DepartmentArea({ resources, gatherings, events }: { resources: R
           <ResourceList items={mine} />
         </section>
       )}
+      {locked.length > 0 && (
+        <section className="acct-card acct-wide">
+          <h2 className="h3">
+            {deptName(waiting || '')} resources <span className="tag tag-warn">locked</span>
+          </h2>
+          <p className="small muted">These open once {waitingHead ? 'an admin approves you' : 'the head approves you'}.</p>
+          <ResourceList items={locked} locked />
+        </section>
+      )}
 
-      <JoinDepartments current={dept} pending={member.role_status === 'pending' ? member.church_role : ''} />
+      {ledDept ? (
+        <section className="acct-card acct-wide">
+          <h2 className="h3">Other departments</h2>
+          <p className="muted small">
+            You are the head of the {deptName(ledDept)}, so you can’t join another department. An admin can change who heads a department.
+          </p>
+        </section>
+      ) : (
+        <JoinDepartments current={dept} pending={member.role_status === 'pending' ? member.church_role : ''} />
+      )}
     </div>
   );
 }
 
 /* ---------- resources ---------- */
 
-export function ResourceList({ items }: { items: Resource[] }) {
+export function ResourceList({ items, locked }: { items: Resource[]; locked?: boolean }) {
   const [play, setPlay] = useState<Resource | null>(null);
   const groups = useMemo(() => {
     const m = new Map<string, Resource[]>();
@@ -102,7 +151,11 @@ export function ResourceList({ items }: { items: Resource[] }) {
               const video = !yt && /\.(mp4|webm|mov)(\?|$)/i.test(r.url);
               return (
                 <li key={r.id} className="res-item">
-                  {yt ? (
+                  {locked ? (
+                    <span className="res-icon">
+                      <Icon name="lock" size={18} />
+                    </span>
+                  ) : yt ? (
                     <button type="button" className="res-thumb" onClick={() => setPlay(r)} aria-label={`Play ${r.title}`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={`https://i.ytimg.com/vi/${ytId}/mqdefault.jpg`} alt="" loading="lazy" />
@@ -119,7 +172,9 @@ export function ResourceList({ items }: { items: Resource[] }) {
                     <b>{r.title}</b>
                     {r.description && <small className="muted">{r.description}</small>}
                   </div>
-                  {yt || video ? (
+                  {locked ? (
+                    <span className="tag">Locked</span>
+                  ) : yt || video ? (
                     <button type="button" className="chip-link" onClick={() => setPlay(r)}>
                       Watch
                     </button>
@@ -158,6 +213,7 @@ function JoinDepartments({ current, pending }: { current: DeptKey | null; pendin
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const heads = useDeptHeads();
 
   const load = useCallback(async () => {
     if (!member) return;
@@ -171,7 +227,7 @@ function JoinDepartments({ current, pending }: { current: DeptKey | null; pendin
   return (
     <section className="acct-card acct-wide">
       <h2 className="h3">{current ? 'Other departments' : 'Serve in a department'}</h2>
-      <p className="muted small">Ask to join and the department leader will contact you.</p>
+      <p className="muted small">Ask to join here, or message the head on WhatsApp. The head approves new members.</p>
       {pending && <p className="form-ok">You asked to serve as {roleLabel(pending)}. A leader will confirm it soon.</p>}
       <div className="dept-grid">
         {DEPTS.filter((d) => d.key !== current).map((d) => {
@@ -179,6 +235,7 @@ function JoinDepartments({ current, pending }: { current: DeptKey | null; pendin
           return (
             <div key={d.key} className="dept-card">
               <b>{d.name}</b>
+              {heads.find((h) => h.dept === d.key) && <HeadChip head={heads.find((h) => h.dept === d.key)!} />}
               {req ? (
                 <span className="tag">Request sent</span>
               ) : (
@@ -213,9 +270,9 @@ function JoinDepartments({ current, pending }: { current: DeptKey | null; pendin
               void load();
             }}
           >
-            <p className="muted">The leader sees your name and number, and will get in touch.</p>
+            <p className="muted">The head sees your name and number, approves you and gets in touch.</p>
             <label className="field field-wide">
-              <span className="field-label">A note for the leader (optional)</span>
+              <span className="field-label">A note for the head (optional)</span>
               <textarea rows={3} maxLength={600} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="e.g. I play keys / I have a DSLR / I love to pray" />
             </label>
             {error && <p className="form-error">{error}</p>}

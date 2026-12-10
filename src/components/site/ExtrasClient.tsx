@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 // Interactive pieces: the typewriter heading, muted-until-tapped videos, the video library with
 // save/download, the YouTube channel player and the in-site Rhapsody reader.
@@ -292,12 +292,31 @@ export function YoutubePlayer({ videos, channelUrl }: { videos: YtVideo[]; chann
 
 /* ---------- Rhapsody reader ---------- */
 
-export function RhapsodyReader({ readUrl, siteUrl, logo, label }: { readUrl: string; siteUrl: string; logo?: string; label: string }) {
+export function RhapsodyReader({
+  readUrl,
+  siteUrl,
+  logo,
+  label,
+  button,
+}: {
+  readUrl: string;
+  siteUrl: string;
+  logo?: string;
+  label: string;
+  /** Show a plain gold button with this text instead of the card. */
+  button?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const src = readUrl || siteUrl;
   return (
     <>
+      {button ? (
+        <button type="button" className="btn btn-gold" onClick={() => setOpen(true)}>
+          <Icon name="book" size={18} />
+          <span>{button}</span>
+        </button>
+      ) : (
       <button type="button" className="ql-card ql-rhapsody" onClick={() => setOpen(true)}>
         <span className="ql-logo">
           {logo ? (
@@ -313,6 +332,7 @@ export function RhapsodyReader({ readUrl, siteUrl, logo, label }: { readUrl: str
         </span>
         <Icon name="arrow" size={18} className="ql-arrow" />
       </button>
+      )}
       {open && (
         <SiteModal title="Rhapsody of Realities" onClose={() => setOpen(false)}>
           <div className="reader">

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 // /account: sign in or create an account, the church profile (with consent), saved items,
 // your responses, your department and settings. A short tour runs after the first sign-up.
@@ -15,6 +15,7 @@ import {
   errText,
   roleLabel,
   sb,
+  signOutHere,
   type DeptKey,
   type Member,
 } from '@/lib/members';
@@ -24,6 +25,7 @@ import { Icon } from './icons';
 import { useMember } from './Member';
 import { AttendPanel, SiteModal } from './Church';
 import { DepartmentArea } from './Departments';
+import { PublicDeptPosts } from './DeptPosts';
 
 export type AccountProps = {
   consentText: string;
@@ -84,7 +86,7 @@ export function AccountApp(props: AccountProps) {
   }
 
   const me = m.member;
-  const hasDept = !!(m.myDept || m.ledDept || m.isAdmin || me.church_role === 'usher');
+  const hasDept = !!(m.myDept || m.ledDept || m.pendingDept || m.isAdmin || me.church_role === 'usher');
   const tabs: { id: Tab; label: string; icon: Parameters<typeof Icon>[0]['name'] }[] = [
     { id: 'home', label: 'Overview', icon: 'sparkle' },
     { id: 'profile', label: 'Profile', icon: 'user' },
@@ -104,9 +106,14 @@ export function AccountApp(props: AccountProps) {
           <p className="eyebrow">My account</p>
           <h1 className="h2">Hi {me.first_name}!</h1>
           <p className="muted">
-            {roleLabel(me.church_role)}
-            {me.role_status === 'pending' && <span className="tag tag-warn">waiting for a leader to confirm</span>}
-            {m.ledDept && <span className="tag">Leader · {deptName(m.ledDept)}</span>}
+            {m.ledDept
+              ? `Head of the ${deptName(m.ledDept)}`
+              : me.church_role === 'dept-leader' && me.lead_dept
+                ? `Head of the ${deptName(me.lead_dept)}`
+                : roleLabel(me.church_role)}
+            {me.role_status === 'pending' && (
+              <span className="tag tag-warn">{me.church_role === 'dept-leader' ? 'waiting for an admin to approve' : 'waiting for the head to approve'}</span>
+            )}
             {m.isAdmin && (
               <Link className="tag tag-gold" href="/admin">
                 Admin ↗
@@ -114,6 +121,10 @@ export function AccountApp(props: AccountProps) {
             )}
           </p>
         </div>
+        <button type="button" className="btn btn-ghost btn-sm acct-signout" onClick={() => void signOutHere()}>
+          <Icon name="logout" size={16} />
+          <span>Sign out</span>
+        </button>
       </div>
 
       <nav className="acct-tabs" aria-label="Account sections">
@@ -134,7 +145,7 @@ export function AccountApp(props: AccountProps) {
           </section>
         )}
         {tab === 'saved' && <Saved />}
-        {tab === 'dept' && <DepartmentArea resources={props.resources} gatherings={props.gatherings} events={props.events} />}
+        {tab === 'dept' && <DepartmentArea resources={props.resources} gatherings={props.gatherings} events={props.events} consentText={props.consentText} />}
         {tab === 'settings' && <Settings />}
       </div>
 
@@ -334,6 +345,7 @@ function ProfileForm({ member, consentText, onSaved }: { member?: Member; consen
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [role, setRole] = useState(member?.church_role || 'member');
+  const { ledDept } = useMember();
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -350,7 +362,8 @@ function ProfileForm({ member, consentText, onSaved }: { member?: Member; consen
       degree: get('degree'),
       year_level: get('year_level'),
       foundation_school: get('foundation_school'),
-      church_role: get('church_role') || 'member',
+      church_role: ledDept ? member?.church_role || 'dept-leader' : get('church_role') || 'member',
+      lead_dept: ledDept || (get('church_role') === 'dept-leader' ? get('lead_dept') : ''),
       consent: fd.get('consent') === 'on' || !!member?.consent_at,
     };
     setBusy(true);
@@ -360,8 +373,10 @@ function ProfileForm({ member, consentText, onSaved }: { member?: Member; consen
       const { error: err } = (await sb()?.rpc('save_profile', { p })) ?? {};
       if (err) throw err;
       setOk(
-        p.church_role !== (member?.church_role || 'member') && !['member', 'fs-teacher'].includes(p.church_role)
-          ? 'Saved. A leader will confirm your new role soon.'
+        !ledDept && p.church_role !== (member?.church_role || 'member') && !['member', 'fs-teacher'].includes(p.church_role)
+          ? p.church_role === 'dept-leader'
+            ? 'Saved. An admin will approve you as department head soon.'
+            : 'Saved. The department head will approve your new role soon.'
           : 'Saved.',
       );
       onSaved();
@@ -431,6 +446,15 @@ function ProfileForm({ member, consentText, onSaved }: { member?: Member; consen
             ))}
           </select>
         </label>
+        {ledDept ? (
+          <div className="field field-wide">
+            <span className="field-label">Your role at church</span>
+            <p className="role-locked">
+              <Icon name="lock" size={15} /> Head of the {deptName(ledDept)}. Only an admin can change who heads a department.
+            </p>
+          </div>
+        ) : (
+        <>
         <label className="field field-wide">
           <span className="field-label">Your role at church</span>
           <select name="church_role" value={role} onChange={(e) => setRole(e.target.value as Member['church_role'])}>
@@ -441,9 +465,30 @@ function ProfileForm({ member, consentText, onSaved }: { member?: Member; consen
             ))}
           </select>
           {role !== 'member' && role !== 'fs-teacher' && role !== member?.church_role && (
-            <span className="field-hint">A leader confirms this role before it shows. Until then you are listed as a member.</span>
+            <span className="field-hint">
+              {role === 'dept-leader'
+                ? 'An admin approves department heads. Until then you are listed as a member.'
+                : DEPTS.some((d) => d.role === role)
+                  ? 'The head of that department approves you. Until then its resources stay locked.'
+                  : 'A leader confirms this role before it shows. Until then you are listed as a member.'}
+            </span>
           )}
         </label>
+        {role === 'dept-leader' && (
+          <label className="field field-wide">
+            <span className="field-label">Which department do you head?</span>
+            <select name="lead_dept" required defaultValue={member?.lead_dept || ''}>
+              <option value="">Choose…</option>
+              {DEPTS.map((d) => (
+                <option key={d.key} value={d.key}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        </>
+        )}
       </div>
       {!member?.consent_at && (
         <label className="consent">
@@ -479,6 +524,7 @@ type MyRsvp = { gathering_id: string; kind: string; date: string };
 
 function Overview({
   member,
+  consentText,
   gatherings,
   events,
   onTour,
@@ -508,6 +554,10 @@ function Overview({
     <div className="acct-grid">
       <section className="acct-card acct-attend">
         <AttendPanel heading="Record your attendance" />
+      </section>
+
+      <section className="acct-card acct-wide acct-public-posts">
+        <PublicDeptPosts heading="From our departments" consentText={consentText} />
       </section>
 
       <section className="acct-card">
@@ -698,10 +748,7 @@ function Settings() {
           <button
             type="button"
             className="btn btn-ghost btn-sm"
-            onClick={async () => {
-              await sb()?.auth.signOut();
-              window.location.assign('/');
-            }}
+            onClick={() => void signOutHere('/')}
           >
             <Icon name="logout" size={16} />
             <span>Sign out</span>
@@ -739,8 +786,7 @@ function Settings() {
                   setBusy(false);
                   return;
                 }
-                await c?.auth.signOut();
-                window.location.assign('/');
+                await signOutHere('/');
               }}
             >
               {busy ? 'Deleting…' : 'Delete permanently'}

@@ -13,7 +13,10 @@ import { ContactForm, PrayerForm } from './Forms';
 import { CellFinder } from './CellFinder';
 import { EventRegister } from './Church';
 import { AttendBlock, LeadersView, QuickLinks, Typewriter, VideoLibrary, YoutubeChannel } from './Extras';
+import { RhapsodyReader } from './ExtrasClient';
 import { NewHereFlow } from './NewHere';
+import { MinistryJoin } from './DeptHeads';
+import { PublicDeptPosts } from './DeptPosts';
 import { ShaderOrbs } from './ShaderOrbs';
 
 export type Ctx = { content: T.SiteContent; preview: boolean; today: string };
@@ -391,6 +394,7 @@ function Events({ b, ctx }: { b: T.EventsBlock; ctx: Ctx }) {
             })}
           </div>
         )}
+        <PublicDeptPosts heading="From our departments" consentText={ctx.content.settings.members.consentText} />
       </div>
     </Section>
   );
@@ -438,6 +442,19 @@ function Prayer({ b, ctx }: { b: T.PrayerBlock; ctx: Ctx }) {
   );
 }
 
+/** The register department a ministry card belongs to: chosen in the admin, or worked out from its name. */
+function guessDept(m: T.Ministry): string {
+  if (m.dept) return m.dept;
+  const n = m.name.toLowerCase();
+  if (/usher/.test(n)) return 'ushers';
+  if (/tech|media|sound|camera|stream/.test(n)) return 'technical';
+  if (/sing|choir|music|praise|worship/.test(n)) return 'singers';
+  if (/pray|intercess/.test(n)) return 'prayer';
+  if (/outreach|evangel|soul/.test(n)) return 'outreach';
+  if (/hospital|welcome|greet/.test(n)) return 'hospitality';
+  return '';
+}
+
 function Ministries({ b, ctx }: { b: T.MinistriesBlock; ctx: Ctx }) {
   const list = ctx.content.ministries.filter((m) => m.name);
   if (!list.length) return null;
@@ -457,11 +474,17 @@ function Ministries({ b, ctx }: { b: T.MinistriesBlock; ctx: Ctx }) {
                 {m.image?.src ? <Img img={m.image} /> : <span className="ministry-glyph">{m.name.slice(0, 1)}</span>}
                 <h3>{m.name}</h3>
                 <p>{m.description || 'Ask us how to join this team.'}</p>
-                {m.leader && <p className="muted small">Led by {m.leader}</p>}
-                {link && (
-                  <a className="chip-link" href={link} target="_blank" rel="noopener noreferrer">
-                    <Icon name="whatsapp" size={15} /> I want to join
-                  </a>
+                {guessDept(m) ? (
+                  <MinistryJoin dept={guessDept(m)} team={m.name} fallbackLink={link} />
+                ) : (
+                  <>
+                    {m.leader && <p className="muted small">Led by {m.leader}</p>}
+                    {link && (
+                      <a className="chip-link" href={link} target="_blank" rel="noopener noreferrer">
+                        <Icon name="whatsapp" size={15} /> I want to join
+                      </a>
+                    )}
+                  </>
                 )}
               </article>
             );
@@ -631,7 +654,8 @@ function Scripture({ b }: { b: T.ScriptureBlock }) {
   );
 }
 
-function Rhapsody({ b }: { b: T.RhapsodyBlock }) {
+function Rhapsody({ b, ctx }: { b: T.RhapsodyBlock; ctx: Ctx }) {
+  const L = ctx.content.settings.links;
   return (
     <Section b={b}>
       <div className="wrap">
@@ -642,7 +666,12 @@ function Rhapsody({ b }: { b: T.RhapsodyBlock }) {
             </span>
             <Heading text={b.heading} className="h3" />
             {b.text && <p className="muted">{b.text}</p>}
-            <Btn link={{ label: b.buttonLabel || 'Read today’s devotional', href: b.url }} variant="gold" />
+            <RhapsodyReader
+              button={b.buttonLabel || 'Read today’s devotional'}
+              readUrl={L.rhapsodyReadUrl || b.url}
+              siteUrl={L.rhapsodyUrl || b.url}
+              label="Rhapsody of Realities"
+            />
           </div>
           {b.image?.src && <Img img={b.image} className="rhapsody-img" />}
         </div>
@@ -741,7 +770,7 @@ export function BlockView({ b, ctx }: { b: T.Block; ctx: Ctx }) {
     case 'cta': return <Cta b={b} />;
     case 'marquee': return <MarqueeBlock b={b} />;
     case 'scripture': return <Scripture b={b} />;
-    case 'rhapsody': return <Rhapsody b={b} />;
+    case 'rhapsody': return <Rhapsody b={b} ctx={ctx} />;
     case 'video': return <Video b={b} />;
     case 'faq': return <Faq b={b} />;
     case 'contact': return <Contact b={b} ctx={ctx} />;

@@ -4,7 +4,8 @@
 
 import { createContext, useContext, useId, useState, type ReactNode } from 'react';
 import type { Field } from '@/lib/schemas';
-import { cx, isPlaceholder, slugify, youtubeEmbed } from '@/lib/util';
+import { cx, focusStyle, isPlaceholder, plainSrc, readFocus, slugify, youtubeEmbed } from '@/lib/util';
+import { Framer, type Shape } from './Framer';
 import { sb } from '@/lib/members';
 
 type Obj = Record<string, unknown>;
@@ -53,11 +54,18 @@ function Label({ field, htmlFor }: { field: Field; htmlFor?: string }) {
 function ImagePreview({ src }: { src: string }) {
   if (!src) return <div className="a-thumb a-thumb-empty">No photo</div>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="a-thumb" src={src} alt="" />;
+  return (
+    <span className="a-thumb-frame">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="a-thumb" src={src} alt="" style={focusStyle(src)} />
+    </span>
+  );
 }
 
-function ImageControl({ src, onChange }: { src: string; onChange: (src: string) => void }) {
+export function ImageControl({ src, onChange, shape }: { src: string; onChange: (src: string) => void; shape?: Shape }) {
   const media = useContext(MediaCtx);
+  const [framing, setFraming] = useState(false);
+  const framed = !!readFocus(src);
   return (
     <div className="a-image">
       <ImagePreview src={src} />
@@ -72,11 +80,22 @@ function ImageControl({ src, onChange }: { src: string; onChange: (src: string) 
           {src ? 'Change photo' : 'Choose photo'}
         </Btn>
         {src && (
+          <Btn small onClick={() => setFraming(true)} title="Move and zoom the photo inside its frame">
+            {framed ? 'Adjust framing' : 'Crop & zoom'}
+          </Btn>
+        )}
+        {framed && (
+          <Btn small kind="ghost" onClick={() => onChange(plainSrc(src))}>
+            Reset framing
+          </Btn>
+        )}
+        {src && (
           <Btn small kind="ghost" onClick={() => onChange('')}>
             Remove
           </Btn>
         )}
       </div>
+      {framing && <Framer src={src} shape={shape} onSave={onChange} onClose={() => setFraming(false)} />}
     </div>
   );
 }
@@ -287,7 +306,7 @@ export function FieldControl({ field, value, onChange }: { field: Field; value: 
       return (
         <div className="a-field">
           <Label field={field} />
-          <ImageControl src={img.src || ''} onChange={(src) => onChange({ ...img, src, alt: src ? img.alt || '' : '' })} />
+          <ImageControl shape={field.shape} src={img.src || ''} onChange={(src) => onChange({ ...img, src, alt: src ? img.alt || '' : '' })} />
           {img.src && (
             <input
               className={cx('a-input', isPlaceholder(img.alt) && 'has-ph')}
@@ -312,7 +331,7 @@ export function FieldControl({ field, value, onChange }: { field: Field; value: 
       return (
         <div className="a-field">
           <Label field={field} />
-          <ImageControl src={str} onChange={onChange} />
+          <ImageControl shape={field.shape} src={str} onChange={onChange} />
         </div>
       );
     case 'link': {
@@ -418,7 +437,7 @@ function ListControl({
               <button type="button" className="a-list-title" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
                 {thumb && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={thumb} alt="" className="a-list-thumb" />
+                  <img src={thumb} alt="" className="a-list-thumb" style={focusStyle(thumb)} />
                 )}
                 <span>{title}</span>
                 {hasPh && <span className="a-pill a-pill-ph">to fill in</span>}

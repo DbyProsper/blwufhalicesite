@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 // Who is signed in, their church profile, what they lead and what they saved.
 // Every page can read it with useMember(); it loads once and follows sign-in changes.
@@ -15,6 +15,8 @@ type Ctx = {
   isAdmin: boolean;
   ledDept: DeptKey | null;
   myDept: DeptKey | null;
+  /** The department they asked to join or head, while they wait for approval. */
+  pendingDept: DeptKey | null;
   favorites: Favorite[];
   refresh: () => Promise<void>;
   isSaved: (key: string) => boolean;
@@ -31,6 +33,7 @@ const MemberCtx = createContext<Ctx>({
   isAdmin: false,
   ledDept: null,
   myDept: null,
+  pendingDept: null,
   favorites: [],
   refresh: async () => {},
   isSaved: () => false,
@@ -149,6 +152,12 @@ export function MemberProvider({ children }: { children: ReactNode }) {
       isAdmin,
       ledDept,
       myDept: member && member.role_status === 'approved' ? deptOfRole(member.church_role) : null,
+      pendingDept:
+        member && member.role_status === 'pending'
+          ? member.church_role === 'dept-leader'
+            ? member.lead_dept
+            : deptOfRole(member.church_role)
+          : null,
       favorites,
       refresh,
       isSaved: (k) => savedKeys.has(k),

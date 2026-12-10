@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import type { EventItem, Gathering } from '@/lib/types';
 import { DAYS, formatTime } from '@/lib/schedule';
 import { type Guest, errText, loadGuest, saveGuest, sb } from '@/lib/members';
-import { cx } from '@/lib/util';
+import { cx, focusStyle } from '@/lib/util';
 import { Icon } from './icons';
 import { useMember } from './Member';
 
@@ -290,7 +290,7 @@ export function GatheringPicture({ g, timeZone }: { g: Gathering; timeZone: stri
   return (
     <span className="gather-pic">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={g.image.src} alt={g.image.alt || g.name} loading="lazy" />
+      <img src={g.image.src} alt={g.image.alt || g.name} loading="lazy" style={focusStyle(g.image.src)} />
     </span>
   );
 }

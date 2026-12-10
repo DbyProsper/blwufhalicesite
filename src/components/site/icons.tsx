@@ -100,6 +100,7 @@ const paths = {
   mute: <path d="M4 9.5h4L13 5v14l-5-4.5H4v-5ZM17 9.5l5 5M22 9.5l-5 5" />,
   bookmark: <path d="M6 3.5h12v17l-6-4-6 4v-17Z" />,
   logout: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />,
+  plus: <path d="M12 5v14M5 12h14" />,
   lock: (
     <>
       <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />

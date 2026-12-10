@@ -6,7 +6,7 @@ import { uid } from './util';
 
 export type Option = { value: string | number; label: string };
 
-type Base = { k: string; label: string; help?: string; placeholder?: string };
+type Base = { k: string; label: string; help?: string; placeholder?: string; /** Photos: the frame shape used by the crop & zoom tool. */ shape?: 'circle' | 'square' | 'card' | 'wide' | 'tall' };
 export type Field =
   | (Base & { type: 'text' | 'url' | 'email' | 'tel' | 'date' | 'time' })
   | (Base & { type: 'textarea' | 'markdown'; rows?: number })
@@ -96,9 +96,24 @@ export const eventFields: Field[] = [
 export const ministryFields: Field[] = [
   { k: 'name', label: 'Team name', type: 'text' },
   { k: 'description', label: 'What this team does', type: 'textarea', rows: 3 },
-  { k: 'leader', label: 'Leader', type: 'text' },
+  {
+    k: 'dept',
+    label: 'Department in the church register',
+    type: 'select',
+    help: 'Links this team to its head (chosen under Church → Leaders & departments): their photo and name show here, and join requests go to them.',
+    options: [
+      { value: '', label: 'Not linked' },
+      { value: 'ushers', label: 'Ushers' },
+      { value: 'technical', label: 'Technical team' },
+      { value: 'singers', label: 'LoveWorld Singers' },
+      { value: 'prayer', label: 'Prayer team' },
+      { value: 'outreach', label: 'Outreach' },
+      { value: 'hospitality', label: 'Hospitality' },
+    ],
+  },
+  { k: 'leader', label: 'Leader (only if not linked above)', type: 'text' },
   { k: 'contact', label: 'WhatsApp number or link', type: 'text', help: 'e.g. 071 234 5678. Visitors get a “I want to join” button.' },
-  { k: 'image', label: 'Photo (optional)', type: 'image' },
+  { k: 'image', label: 'Photo (optional)', type: 'image', shape: 'card' },
 ];
 
 export const cellFields: Field[] = [
@@ -106,7 +121,7 @@ export const cellFields: Field[] = [
   { k: 'area', label: 'Residence / area', type: 'text' },
   { k: 'meets', label: 'When it meets', type: 'text', placeholder: 'e.g. Tuesdays · 7 PM' },
   { k: 'leader', label: 'Cell leader', type: 'text' },
-  { k: 'leaderPhoto', label: 'Cell leader photo', type: 'image' },
+  { k: 'leaderPhoto', label: 'Cell leader photo', type: 'image', shape: 'circle' },
   { k: 'contact', label: 'WhatsApp number or link', type: 'text' },
 ];
 
@@ -125,7 +140,7 @@ export const leaderFields: Field[] = [
     ],
   },
   { k: 'department', label: 'Department (for department leaders)', type: 'text', placeholder: 'e.g. Technical' },
-  { k: 'photo', label: 'Photo', type: 'image' },
+  { k: 'photo', label: 'Photo', type: 'image', shape: 'circle' },
   { k: 'bio', label: 'A line about them (optional)', type: 'textarea', rows: 2 },
   { k: 'contact', label: 'WhatsApp number (optional)', type: 'text' },
   { k: 'hidden', label: 'Hide', type: 'toggle' },
@@ -161,6 +176,8 @@ export const AUDIENCES: Option[] = [
   { value: 'singers', label: 'LoveWorld Singers' },
   { value: 'ushers', label: 'Ushers' },
   { value: 'prayer', label: 'Prayer team' },
+  { value: 'outreach', label: 'Outreach' },
+  { value: 'hospitality', label: 'Hospitality' },
   { value: 'leaders', label: 'Leaders' },
 ];
 
@@ -947,10 +964,26 @@ export const BLOCKS: Record<BlockType, BlockInfo> = {
     fields: [
       { k: 'heading', label: 'Heading', type: 'text' },
       { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
-      { k: 'channel', label: 'Channel ID or @handle', type: 'text', help: 'e.g. @WatchPastorChris' },
-      { k: 'limit', label: 'How many', type: 'number', min: 1, max: 15 },
+      { k: 'channel', label: 'Main channel ID or @handle', type: 'text', help: 'e.g. @WatchPastorChris. Used when the list below is empty.' },
+      {
+        k: 'channels',
+        label: 'Channels (one per line: Name | channel ID or @handle)',
+        type: 'textarea',
+        rows: 4,
+        help: 'Each becomes a tab, and searches only look inside these channels.',
+      },
+      { k: 'limit', label: 'How many', type: 'number', min: 1, max: 30 },
     ],
-    make: () => ({ id: uid('b'), type: 'youtubeChannel', heading: 'Watch Pastor Chris', intro: '', channel: 'UCOGnLDJABiBR8RDNbXbRqgA', limit: 12 }),
+    make: () => ({
+      id: uid('b'),
+      type: 'youtubeChannel',
+      heading: 'Watch Pastor Chris',
+      intro: '',
+      anchor: 'watch',
+      channel: 'UCOGnLDJABiBR8RDNbXbRqgA',
+      channels: 'Pastor Chris | UCOGnLDJABiBR8RDNbXbRqgA\nLoveWorld Singers | UCxBPQlR1pCiIPfD579J-WqQ',
+      limit: 24,
+    }),
   },
   attend: {
     label: 'Attendance register',

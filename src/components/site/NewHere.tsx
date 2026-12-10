@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 // "I'm new here": pick a gathering → tell us who you are → all set (calendar, WhatsApp, account).
 // The visit lands in the admin Inbox and, when the database is on, as an "I will be there" response.
@@ -11,6 +11,7 @@ import { loadGuest, saveGuest, sb } from '@/lib/members';
 import { cx } from '@/lib/util';
 import { Icon } from './icons';
 import { useMember } from './Member';
+import { Consent, KnownDetails, useKnown } from './Forms';
 
 type Step = { id: string; title: string; text: string };
 
@@ -36,6 +37,7 @@ export function NewHereFlow({
   showForm: boolean;
 }) {
   const { member, userId } = useMember();
+  const k = useKnown();
   const [stage, setStage] = useState(0);
   const [pick, setPick] = useState<Gathering | null>(null);
   const [busy, setBusy] = useState(false);
@@ -172,41 +174,56 @@ export function NewHereFlow({
                 </label>
               </div>
               <div className="form-grid">
-                <label className="field">
-                  <span className="field-label">Name</span>
-                  <input name="first_name" required maxLength={60} autoComplete="given-name" defaultValue={member?.first_name || guest?.first_name} />
-                </label>
-                <label className="field">
-                  <span className="field-label">Surname</span>
-                  <input name="surname" required maxLength={60} autoComplete="family-name" defaultValue={member?.surname || guest?.surname} />
-                </label>
-                <label className="field">
-                  <span className="field-label">WhatsApp number</span>
-                  <input name="phone" required maxLength={20} inputMode="tel" autoComplete="tel" placeholder="e.g. 071 234 5678" defaultValue={member?.whatsapp || guest?.phone} />
-                </label>
-                <label className="field">
-                  <span className="field-label">Residence (optional)</span>
-                  <input name="residence" maxLength={80} defaultValue={member?.residence || guest?.residence} />
-                </label>
-                <label className="field">
-                  <span className="field-label">Course & year (optional)</span>
-                  <input name="course" maxLength={80} placeholder="e.g. BSc Agric, 1st year" />
-                </label>
-                <label className="field">
-                  <span className="field-label">Email (optional)</span>
-                  <input name="email" type="email" maxLength={120} autoComplete="email" />
-                </label>
+                <KnownDetails
+                  rows={[
+                    { name: 'first_name', label: 'Name', value: k?.first_name || '', required: true },
+                    { name: 'surname', label: 'Surname', value: k?.surname || '', required: true },
+                    { name: 'phone', label: 'WhatsApp', value: k?.phone || '', required: true },
+                    { name: 'residence', label: 'Residence', value: k?.residence || '' },
+                    { name: 'course', label: 'Course & year', value: k?.course || '' },
+                    { name: 'email', label: 'Email', value: k?.email || '' },
+                  ]}
+                >
+                  <label className="field">
+                    <span className="field-label">Name</span>
+                    <input name="first_name" required maxLength={60} autoComplete="given-name" defaultValue={member?.first_name || guest?.first_name} />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Surname</span>
+                    <input name="surname" required maxLength={60} autoComplete="family-name" defaultValue={member?.surname || guest?.surname} />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">WhatsApp number</span>
+                    <input name="phone" required maxLength={20} inputMode="tel" autoComplete="tel" placeholder="e.g. 071 234 5678" defaultValue={k?.phone || guest?.phone} />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Residence (optional)</span>
+                    <input name="residence" maxLength={80} defaultValue={member?.residence || guest?.residence} />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Course & year (optional)</span>
+                    <input name="course" maxLength={80} placeholder="e.g. BSc Agric, 1st year" defaultValue={k?.course} />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Email (optional)</span>
+                    <input name="email" type="email" maxLength={120} autoComplete="email" defaultValue={k?.email} />
+                  </label>
+                </KnownDetails>
                 <label className="field field-wide">
                   <span className="field-label">Anything we should know? (optional)</span>
                   <textarea name="message" rows={2} maxLength={1000} />
                 </label>
               </div>
-              <label className="consent">
-                <input type="checkbox" name="consent" required />
-                <span>
-                  {consentText} <Link href="/privacy">Privacy policy</Link>
-                </span>
-              </label>
+              {k?.consented ? (
+                <Consent text={consentText} />
+              ) : (
+                <label className="consent">
+                  <input type="checkbox" name="consent" required />
+                  <span>
+                    {consentText} <Link href="/privacy">Privacy policy</Link>
+                  </span>
+                </label>
+              )}
               <div className="form-foot nh-foot">
                 <button type="button" className="btn btn-text" onClick={() => setStage(0)}>
                   ← Back

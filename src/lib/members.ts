@@ -61,12 +61,14 @@ export const FOUNDATION: { value: string; label: string }[] = [
   { value: 'no', label: 'Not yet' },
 ];
 
-export type DeptKey = 'ushers' | 'technical' | 'singers' | 'prayer';
+export type DeptKey = 'ushers' | 'technical' | 'singers' | 'prayer' | 'outreach' | 'hospitality';
 export const DEPTS: { key: DeptKey; name: string; role: ChurchRole }[] = [
   { key: 'ushers', name: 'Ushers', role: 'usher' },
   { key: 'technical', name: 'Technical team', role: 'technical' },
   { key: 'singers', name: 'LoveWorld Singers', role: 'singer' },
   { key: 'prayer', name: 'Prayer team', role: 'prayer' },
+  { key: 'outreach', name: 'Outreach', role: 'outreach' },
+  { key: 'hospitality', name: 'Hospitality', role: 'hospitality' },
 ];
 export const deptOfRole = (r: string): DeptKey | null => DEPTS.find((d) => d.role === r)?.key ?? null;
 export const deptName = (k: string) =>
@@ -88,6 +90,7 @@ export type Member = {
   church_role: ChurchRole;
   role_status: 'approved' | 'pending';
   position: 'pastor' | 'vice' | null;
+  lead_dept: DeptKey | null;
   photo: string;
   prefs: Record<string, unknown>;
   followup_status: 'none' | 'to-contact' | 'contacted' | 'settled';
@@ -142,4 +145,47 @@ export function saveGuest(g: Guest) {
   try {
     localStorage.setItem(GUEST_KEY, JSON.stringify(g));
   } catch {}
+}
+
+export type DeptHead = { dept: DeptKey; dept_name: string; first_name: string; surname: string; photo: string; whatsapp: string; group_link: string };
+
+let headsCache: { at: number; list: Promise<DeptHead[]> } | null = null;
+/** Who heads each department (public: names and photos; numbers only when signed in). */
+export function loadDeptHeads(fresh = false): Promise<DeptHead[]> {
+  const c = sb();
+  if (!c) return Promise.resolve([]);
+  if (!fresh && headsCache && Date.now() - headsCache.at < 60_000) return headsCache.list;
+  const list = Promise.resolve(c.rpc('dept_heads')).then(({ data }) => (data as DeptHead[]) ?? []);
+  headsCache = { at: Date.now(), list };
+  return list;
+}
+
+export type DeptPost = {
+  id: string;
+  dept: DeptKey;
+  kind: 'event' | 'announcement';
+  title: string;
+  body: string;
+  event_date: string | null;
+  event_time: string;
+  venue: string;
+  audience: 'department' | 'everyone';
+  registration: boolean;
+  capacity: number;
+  question: string;
+  created_at: string;
+};
+
+/** Signs out on this device and forgets everything kept in the browser, so the next person starts fresh. */
+export async function signOutHere(next = '/account') {
+  try {
+    await sb()?.auth.signOut({ scope: 'local' });
+  } catch {}
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith('sb-') || k.startsWith('blw-guest') || k === GUEST_KEY)
+      .forEach((k) => localStorage.removeItem(k));
+    sessionStorage.clear();
+  } catch {}
+  window.location.assign(next);
 }

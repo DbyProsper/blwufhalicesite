@@ -1,7 +1,7 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import type { ImageRef, Link as LinkT } from '@/lib/types';
-import { cx, isExternal } from '@/lib/util';
+import { cx, focusStyle, isExternal } from '@/lib/util';
 import { Icon, type IconName } from './icons';
 
 export const vars = (o: Record<string, string | number>) => o as CSSProperties;
@@ -90,6 +90,7 @@ export function Img({
       <img
         src={img.src}
         alt={img.alt || ''}
+        style={focusStyle(img.src)}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
         fetchPriority={priority ? 'high' : 'auto'}

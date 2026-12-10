@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { ImageRef, Link as LinkT, Social } from '@/lib/types';
-import { cx, isExternal } from '@/lib/util';
+import { cx, focusStyle, isExternal } from '@/lib/util';
 import { Icon, SocialMark } from './icons';
 import { useMember } from './Member';
+import { signOutHere } from '@/lib/members';
 
 function NavLink({ href, className, children, onClick }: { href: string; className?: string; children: React.ReactNode; onClick?: () => void }) {
   if (isExternal(href)) {
@@ -87,7 +88,25 @@ export function Header({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  useEffect(() => setOpen(false), [raw]);
+  useEffect(() => {
+    setOpen(false);
+    setAcctOpen(false);
+  }, [raw]);
+
+  const [acctOpen, setAcctOpen] = useState(false);
+  const acctRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!acctOpen) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !acctRef.current?.contains(e.target as Node)) setAcctOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [acctOpen]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('menu-open', open);
@@ -124,22 +143,51 @@ export function Header({
 
         <div className="header-actions">
           {allowToggle && <ThemeToggle />}
-          {enabled && (
+          {enabled && !userId && (
             <Link
               href="/account"
               className={cx('icon-btn account-btn', !ready && 'is-loading', pathname === '/account' && 'is-active')}
-              aria-label={userId ? 'My account' : 'Sign in or create an account'}
-              title={userId ? 'My account' : 'Sign in'}
+              aria-label="Sign in or create an account"
+              title="Sign in"
               data-tour="account"
             >
-              {member?.photo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={member.photo} alt="" width={26} height={26} className="account-avatar" />
-              ) : (
-                <Icon name="user" size={19} />
-              )}
+              <Icon name="user" size={19} />
               <span className="account-label">{accountLabel}</span>
             </Link>
+          )}
+          {enabled && userId && (
+            <div className="account-menu-wrap" ref={acctRef}>
+              <button
+                type="button"
+                className={cx('icon-btn account-btn', pathname === '/account' && 'is-active')}
+                aria-haspopup="menu"
+                aria-expanded={acctOpen}
+                onClick={() => setAcctOpen((o) => !o)}
+                title="My account"
+                data-tour="account"
+              >
+                {member?.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={member.photo} alt="" width={26} height={26} className="account-avatar" style={focusStyle(member.photo)} />
+                ) : (
+                  <Icon name="user" size={19} />
+                )}
+                <span className="account-label">{accountLabel}</span>
+              </button>
+              {acctOpen && (
+                <div className="account-menu" role="menu">
+                  <Link href="/account" role="menuitem" onClick={() => setAcctOpen(false)}>
+                    <Icon name="user" size={16} /> My account
+                  </Link>
+                  <Link href="/account?tab=dept" role="menuitem" onClick={() => setAcctOpen(false)}>
+                    <Icon name="users" size={16} /> My department
+                  </Link>
+                  <button type="button" role="menuitem" onClick={() => void signOutHere()}>
+                    <Icon name="logout" size={16} /> Sign out
+                  </button>
+                </div>
+              )}
+            </div>
           )}
           {cta?.label && cta?.href && (
             <NavLink href={cta.href} className="btn btn-gold btn-sm header-cta">
@@ -188,6 +236,12 @@ export function Header({
             <Icon name="user" size={18} />
             <span>{userId ? 'My account' : 'Sign in / create account'}</span>
           </NavLink>
+        )}
+        {enabled && userId && (
+          <button type="button" className="btn btn-text mobile-cta" onClick={() => void signOutHere()}>
+            <Icon name="logout" size={18} />
+            <span>Sign out</span>
+          </button>
         )}
         {cta?.label && cta?.href && (
           <NavLink href={cta.href} className="btn btn-gold mobile-cta" onClick={() => setOpen(false)}>

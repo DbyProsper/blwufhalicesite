@@ -190,3 +190,38 @@ export function formatDate(iso: string, opts: Intl.DateTimeFormatOptions = { day
   if (Number.isNaN(d.getTime())) return iso;
   return new Intl.DateTimeFormat('en-GB', { ...opts, timeZone: 'UTC' }).format(d);
 }
+
+/* ---------- photo framing ---------- */
+// Admins frame a photo (move it and zoom in) once; the framing travels with the photo's address
+// as "#f=x,y,zoom", so every place that shows it (circles, cards, banners) uses the same framing.
+
+export type Focus = { x: number; y: number; zoom: number };
+const FOCUS_RE = /#f=(\d{1,3}(?:\.\d+)?),(\d{1,3}(?:\.\d+)?),(\d(?:\.\d+)?)$/;
+
+export function readFocus(src: string | undefined | null): Focus | null {
+  const m = (src || '').match(FOCUS_RE);
+  if (!m) return null;
+  const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+  return { x: clamp(Number(m[1]), 0, 100), y: clamp(Number(m[2]), 0, 100), zoom: clamp(Number(m[3]), 1, 4) };
+}
+
+/** The photo's address without its framing. */
+export const plainSrc = (src: string | undefined | null) => (src || '').replace(FOCUS_RE, '');
+
+export function withFocus(src: string, f: Focus | null) {
+  const base = plainSrc(src);
+  if (!base || !f || (Math.round(f.x) === 50 && Math.round(f.y) === 50 && f.zoom <= 1.001)) return base;
+  return `${base}#f=${f.x.toFixed(1)},${f.y.toFixed(1)},${f.zoom.toFixed(2)}`;
+}
+
+/** Inline style for an <img> that fills its frame (object-fit: cover) with the admin's framing. */
+export function focusStyle(src: string | undefined | null): import('react').CSSProperties | undefined {
+  const f = readFocus(src);
+  if (!f) return undefined;
+  return {
+    objectFit: 'cover',
+    objectPosition: `${f.x}% ${f.y}%`,
+    transform: f.zoom > 1 ? `scale(${f.zoom})` : undefined,
+    transformOrigin: `${f.x}% ${f.y}%`,
+  };
+}
