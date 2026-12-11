@@ -1255,9 +1255,16 @@ export function DepartmentsView(_: ViewProps) {
     if (e) setError(errText(e));
     setDepts((data as Dept[]) ?? []);
   }, []);
+  // Emails admins gave for heads who may not have an account yet (only admins can read these).
+  const [headEmails, setHeadEmails] = useState<Record<string, string>>({});
+  const loadEmails = useCallback(async () => {
+    const { data } = (await sb()?.from('dept_head_emails').select('dept,email')) ?? {};
+    setHeadEmails(Object.fromEntries(((data as { dept: string; email: string }[]) ?? []).map((r) => [r.dept, r.email])));
+  }, []);
   useEffect(() => {
     void loadD();
-  }, [loadD]);
+    void loadEmails();
+  }, [loadD, loadEmails]);
   const flash = useRef(0);
   if (!sb()) return <NeedsDb />;
 
@@ -1342,6 +1349,35 @@ export function DepartmentsView(_: ViewProps) {
                       void loadMembers();
                     }}
                   />
+                </label>
+                <label className="a-field">
+                  <span className="a-label">…or the head’s email address</span>
+                  <input
+                    className="a-input"
+                    type="email"
+                    key={`${d.key}:${headEmails[d.key] || ''}`}
+                    defaultValue={headEmails[d.key] || ''}
+                    placeholder="leader@example.com"
+                    onBlur={async (e) => {
+                      const v = e.target.value.trim().toLowerCase();
+                      if (v === (headEmails[d.key] || '')) return;
+                      const { data, error: er } = (await sb()?.rpc('admin_set_dept_head_email', { p_dept: d.key, p_email: v })) ?? {};
+                      if (er) return setError(errText(er));
+                      ok(
+                        data === 'assigned'
+                          ? `${v} already has an account, so they are now head of the ${d.name}.`
+                          : data === 'waiting'
+                            ? `Saved. When ${v} creates an account, they become head of the ${d.name} automatically.`
+                            : `Email removed for the ${d.name}.`,
+                      );
+                      void loadEmails();
+                      void loadD();
+                      void loadMembers();
+                    }}
+                  />
+                  <span className="a-help">
+                    When someone signs up with this email, they get full head access straight away, without waiting for approval.
+                  </span>
                 </label>
                 {leader && <Contact m={leader} />}
                 {leader && (

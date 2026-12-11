@@ -30,13 +30,18 @@ export function DepartmentArea({
   gatherings,
   events,
   consentText,
+  onProfile,
 }: {
   resources: Resource[];
   gatherings: Gathering[];
   events: EventItem[];
   consentText?: string;
+  /** Opens the Profile tab (where a leader says which department they head). */
+  onProfile?: () => void;
 }) {
-  const { member, myDept, ledDept, pendingDept, isAdmin } = useMember();
+  const { member, myDept, ledDept, pendingDept, refresh } = useMember();
+  const [leaving, setLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState('');
   const heads = useDeptHeads();
   const [depts, setDepts] = useState<Department[]>([]);
   const load = useCallback(async () => {
@@ -49,7 +54,10 @@ export function DepartmentArea({
 
   if (!member) return null;
   const dept = ledDept || myDept;
-  const isUsher = isAdmin || ledDept === 'ushers' || (member.church_role === 'usher' && member.role_status === 'approved');
+  // Only ushers (and their head) take attendance here; admins do it from the admin area.
+  const isUsher = ledDept === 'ushers' || (member.church_role === 'usher' && member.role_status === 'approved');
+  // A department leader whose department isn't linked yet: they choose it in their profile.
+  const unlinkedLeader = !ledDept && member.church_role === 'dept-leader' && member.role_status === 'approved';
   const d = depts.find((x) => x.key === dept);
   const audience = (r: Resource) =>
     !r.hidden &&
@@ -66,6 +74,21 @@ export function DepartmentArea({
 
   return (
     <div className="acct-grid">
+      {unlinkedLeader && (
+        <section className="acct-card acct-wide acct-waiting">
+          <p className="eyebrow">One more step</p>
+          <h2 className="h3">Which department do you head?</h2>
+          <p>
+            You’re a department leader, but no department is linked to you yet. Choose it in your profile. After that you can
+            approve new members, post announcements and create events for your department here.
+          </p>
+          {onProfile && (
+            <button type="button" className="btn btn-gold btn-sm" onClick={onProfile}>
+              <span>Choose my department</span>
+            </button>
+          )}
+        </section>
+      )}
       {waiting && (
         <section className="acct-card acct-wide acct-waiting">
           <p className="eyebrow">Waiting for approval</p>
@@ -123,8 +146,32 @@ export function DepartmentArea({
             You are the head of the {deptName(ledDept)}, so you can’t join another department. An admin can change who heads a department.
           </p>
         </section>
+      ) : unlinkedLeader || waiting ? null : myDept ? (
+        <section className="acct-card acct-wide">
+          <h2 className="h3">Other departments</h2>
+          <p className="muted small">
+            You serve in the {deptName(myDept)}. To join another department, leave this one first and then ask to join the other.
+          </p>
+          {leaveError && <p className="form-error">{leaveError}</p>}
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={leaving}
+            onClick={async () => {
+              if (!window.confirm(`Leave the ${deptName(myDept)}? You will need the head’s approval to join again.`)) return;
+              setLeaving(true);
+              setLeaveError('');
+              const { error: err } = (await sb()?.rpc('leave_department')) ?? {};
+              setLeaving(false);
+              if (err) return setLeaveError(errText(err));
+              await refresh();
+            }}
+          >
+            <span>{leaving ? 'Leaving…' : `Leave the ${deptName(myDept)}`}</span>
+          </button>
+        </section>
       ) : (
-        <JoinDepartments current={dept} pending={member.role_status === 'pending' ? member.church_role : ''} />
+        <JoinDepartments current={null} pending={member.role_status === 'pending' ? member.church_role : ''} />
       )}
     </div>
   );
@@ -179,9 +226,9 @@ export function ResourceList({ items, locked }: { items: Resource[]; locked?: bo
                       Watch
                     </button>
                   ) : r.url ? (
-                    <a className="chip-link" href={r.url} target="_blank" rel="noopener noreferrer">
-                      Open ↗
-                    </a>
+                    <button type="button" className="chip-link" onClick={() => setPlay(r)}>
+                      Open
+                    </button>
                   ) : null}
                 </li>
               );
@@ -191,13 +238,20 @@ export function ResourceList({ items, locked }: { items: Resource[]; locked?: bo
       ))}
       {play && (
         <SiteModal title={play.title} onClose={() => setPlay(null)}>
-          <div className="video-modal">
-            {youtubeEmbed(play.url) ? (
+          {youtubeEmbed(play.url) ? (
+            <div className="video-modal">
               <iframe src={`${youtubeEmbed(play.url)}?autoplay=1&rel=0`} title={play.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
-            ) : (
+            </div>
+          ) : /\.(mp4|webm|mov)(\?|$)/i.test(play.url) ? (
+            <div className="video-modal">
               <video src={play.url} controls autoPlay playsInline />
-            )}
-          </div>
+            </div>
+          ) : (
+            // Documents and pages open here, inside the site.
+            <div className="doc-modal">
+              <iframe src={play.url} title={play.title} />
+            </div>
+          )}
         </SiteModal>
       )}
     </div>
@@ -227,17 +281,40 @@ function JoinDepartments({ current, pending }: { current: DeptKey | null; pendin
   return (
     <section className="acct-card acct-wide">
       <h2 className="h3">{current ? 'Other departments' : 'Serve in a department'}</h2>
-      <p className="muted small">Ask to join here, or message the head on WhatsApp. The head approves new members.</p>
+      <p className="muted small">
+        Ask to join one department here. The head approves new members. You can serve in one department at a time.
+      </p>
       {pending && <p className="form-ok">You asked to serve as {roleLabel(pending)}. A leader will confirm it soon.</p>}
+      {error && !ask && <p className="form-error">{error}</p>}
       <div className="dept-grid">
         {DEPTS.filter((d) => d.key !== current).map((d) => {
           const req = mine.find((r) => r.dept === d.key && r.status === 'new');
+          const other = !req && mine.some((r) => r.status === 'new' && DEPTS.some((x) => x.key === r.dept));
           return (
             <div key={d.key} className="dept-card">
               <b>{d.name}</b>
               {heads.find((h) => h.dept === d.key) && <HeadChip head={heads.find((h) => h.dept === d.key)!} />}
               {req ? (
-                <span className="tag">Request sent</span>
+                <span className="dept-req">
+                  <span className="tag">Request sent</span>
+                  <button
+                    type="button"
+                    className="chip-link"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      setError('');
+                      const { error: err } = (await sb()?.rpc('cancel_join_request', { p_dept: d.key })) ?? {};
+                      setBusy(false);
+                      if (err) return setError(errText(err));
+                      void load();
+                    }}
+                  >
+                    Cancel request
+                  </button>
+                </span>
+              ) : other ? (
+                <span className="tag" title="Cancel your other request first">One at a time</span>
               ) : (
                 <button
                   type="button"

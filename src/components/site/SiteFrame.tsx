@@ -8,6 +8,8 @@ import { Header } from './Header';
 import { Icon, SocialMark } from './icons';
 import { MemberProvider } from './Member';
 import { SmartLink } from './ui';
+import { NewOnly } from './NewOnly';
+import { isNewHereLink } from '@/lib/util';
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(n) ? n : 1));
 
@@ -122,11 +124,19 @@ function Footer({ content }: { content: SiteContent }) {
         <div>
           <h2 className="footer-h">Explore</h2>
           <ul className="footer-list">
-            {links.map((l) => (
-              <li key={l.href + l.label}>
-                <SmartLink href={l.href}>{l.label}</SmartLink>
-              </li>
-            ))}
+            {links.map((l) =>
+              isNewHereLink(l.href) ? (
+                <NewOnly key={l.href + l.label}>
+                  <li>
+                    <SmartLink href={l.href}>{l.label}</SmartLink>
+                  </li>
+                </NewOnly>
+              ) : (
+                <li key={l.href + l.label}>
+                  <SmartLink href={l.href}>{l.label}</SmartLink>
+                </li>
+              ),
+            )}
             <li>
               <SmartLink href="/account">My account</SmartLink>
             </li>

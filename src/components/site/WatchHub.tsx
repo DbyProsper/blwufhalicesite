@@ -34,13 +34,12 @@ export function WatchHub({
   blockId,
   channels,
   initial,
-  channelUrl,
   initialMode,
 }: {
   blockId: string;
   channels: { name: string }[];
   initial: WatchVideo[];
-  channelUrl: string;
+  channelUrl?: string;
   initialMode: 'top' | 'latest';
 }) {
   const [tab, setTab] = useState(0); // channels.length = all channels
@@ -53,8 +52,10 @@ export function WatchHub({
   const [current, setCurrent] = useState<WatchVideo | null>(initial[0] || null);
   const [playing, setPlaying] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
-  const loaded = useRef(`0|${initialMode}`); // what the list on screen is for
+  const loaded = useRef(`0|${initialMode}|`); // what the list on screen is for (same shape as the key below)
   const seq = useRef(0);
+  /** A video was asked for in the address (from Saved or a message), so loading a list must not replace it. */
+  const linked = useRef(false);
   const all = tab >= channels.length;
   const scope = all ? 'all our channels' : channels[tab]?.name || 'this channel';
 
@@ -72,7 +73,7 @@ export function WatchHub({
       if (!res.ok) throw new Error(out.error || 'Could not load videos.');
       const list = out.videos || [];
       setVideos(list);
-      if (list.length && (!current || m !== 'search')) {
+      if (list.length && !linked.current && (!current || m !== 'search')) {
         setCurrent(list[0]);
         setPlaying(false);
       }
@@ -89,6 +90,8 @@ export function WatchHub({
   useEffect(() => {
     const key = `${tab}|${mode}|${mode === 'search' ? asked : ''}`;
     if (key === loaded.current) return;
+    // The visitor picked another list: from now on the first video of it shows.
+    if (key !== `0|${initialMode}|`) linked.current = false;
     loaded.current = key;
     if (mode === 'search') {
       if (asked) void load('search', asked);
@@ -96,9 +99,19 @@ export function WatchHub({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, mode, asked]);
 
-  // Arriving from the homepage's "Watch Pastor Chris" button: bring the player into view.
+  // Arriving from the homepage's "Watch Pastor Chris" button, or from a saved video
+  // (/media?v=ID&t=title#watch): bring the player into view and play that video here.
   useEffect(() => {
-    if (window.location.hash === '#watch') stage.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const q = new URLSearchParams(window.location.search);
+    const v = q.get('v') || '';
+    if (/^[\w-]{11}$/.test(v)) {
+      linked.current = true;
+      const known = initial.find((x) => x.id === v);
+      setCurrent(known || { id: v, title: (q.get('t') || 'Saved video').slice(0, 140), published: '' });
+      setPlaying(true);
+    }
+    if (window.location.hash === '#watch' || v) stage.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function search(e: FormEvent) {
@@ -192,12 +205,9 @@ export function WatchHub({
                       kind: 'youtube',
                       title: current.title,
                       url: `https://www.youtube.com/watch?v=${current.id}`,
-                      image: `https://i.ytimg.com/vi/${current.id}/hqdefault.jpg`,
+                      image: `https://i.ytimg.com/vi/${current.id}/mqdefault.jpg`,
                     }}
                   />
-                  <a className="chip-link" href={channelUrl} target="_blank" rel="noopener noreferrer">
-                    <Icon name="youtube" size={15} /> Subscribe
-                  </a>
                 </span>
               </div>
             </>

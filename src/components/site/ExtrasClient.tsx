@@ -167,7 +167,7 @@ export function DownloadButton({ url, name }: { url: string; name: string }) {
     );
   }
   return (
-    <a className="chip-link" href={url} download={name} target="_blank" rel="noopener noreferrer">
+    <a className="chip-link" href={url} download={name}>
       <Icon name="download" size={14} /> Download
     </a>
   );
@@ -258,10 +258,7 @@ export function YoutubePlayer({ videos, channelUrl }: { videos: YtVideo[]; chann
         <div className="yt-now">
           <strong>{current.title}</strong>
           <span className="video-actions">
-            <SaveButton item={{ key: `yt:${current.id}`, kind: 'youtube', title: current.title, url: `https://www.youtube.com/watch?v=${current.id}`, image: `https://i.ytimg.com/vi/${current.id}/hqdefault.jpg` }} />
-            <a className="chip-link" href={channelUrl} target="_blank" rel="noopener noreferrer">
-              <Icon name="youtube" size={15} /> Open channel
-            </a>
+            <SaveButton item={{ key: `yt:${current.id}`, kind: 'youtube', title: current.title, url: `https://www.youtube.com/watch?v=${current.id}`, image: `https://i.ytimg.com/vi/${current.id}/mqdefault.jpg` }} />
           </span>
         </div>
       </div>
@@ -298,6 +295,7 @@ export function RhapsodyReader({
   logo,
   label,
   button,
+  buttonClass = 'btn btn-gold',
 }: {
   readUrl: string;
   siteUrl: string;
@@ -305,6 +303,7 @@ export function RhapsodyReader({
   label: string;
   /** Show a plain gold button with this text instead of the card. */
   button?: string;
+  buttonClass?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -312,7 +311,7 @@ export function RhapsodyReader({
   return (
     <>
       {button ? (
-        <button type="button" className="btn btn-gold" onClick={() => setOpen(true)}>
+        <button type="button" className={buttonClass} onClick={() => setOpen(true)}>
           <Icon name="book" size={18} />
           <span>{button}</span>
         </button>
@@ -339,12 +338,40 @@ export function RhapsodyReader({
             {!loaded && <p className="muted reader-wait">Opening today’s devotional…</p>}
             <iframe src={src} title="Rhapsody of Realities" onLoad={() => setLoaded(true)} referrerPolicy="no-referrer" />
           </div>
-          <p className="small muted reader-foot">
-            Not showing?{' '}
-            <a href={siteUrl || src} target="_blank" rel="noopener noreferrer">
-              Open Rhapsody of Realities in a new tab ↗
-            </a>
-          </p>
+          <p className="small muted reader-foot">Not showing? Check your connection and open it again in a moment.</p>
+        </SiteModal>
+      )}
+    </>
+  );
+}
+
+/** The Pastor Chris Digital Library, opened inside the site. */
+export function PcdlCard({ url, logo }: { url: string; logo?: string }) {
+  const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <>
+      <button type="button" className="ql-card ql-pcdl" onClick={() => setOpen(true)}>
+        <span className="ql-logo">
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logo} alt="Pastor Chris Digital Library" />
+          ) : (
+            <span className="ql-mono">PCDL</span>
+          )}
+        </span>
+        <span className="ql-text">
+          <b>Pastor Chris Digital Library</b>
+          <small>Messages, books and teachings, right here</small>
+        </span>
+        <Icon name="arrow" size={18} className="ql-arrow" />
+      </button>
+      {open && (
+        <SiteModal title="Pastor Chris Digital Library" onClose={() => setOpen(false)}>
+          <div className="reader">
+            {!loaded && <p className="muted reader-wait">Opening the library…</p>}
+            <iframe src={url} title="Pastor Chris Digital Library" onLoad={() => setLoaded(true)} referrerPolicy="no-referrer" />
+          </div>
         </SiteModal>
       )}
     </>

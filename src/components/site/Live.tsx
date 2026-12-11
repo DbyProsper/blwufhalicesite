@@ -8,7 +8,7 @@ import type { Gathering } from '@/lib/types';
 import { DAYS, DAYS_SHORT, formatTime, nextGathering, shortTime, splitCountdown } from '@/lib/schedule';
 import { cx } from '@/lib/util';
 import { Icon } from './icons';
-import { GatheringActions, GatheringPicture } from './Church';
+import { GatheringActions, GatheringPicture, SiteModal } from './Church';
 
 function useNow(everyMs: number) {
   const [now, setNow] = useState<Date | null>(null);
@@ -113,7 +113,16 @@ export function GatheringCards({
 }) {
   const now = useNow(60_000);
   const next = now ? nextGathering(gatherings, timeZone, now) : null;
+  const [map, setMap] = useState<Gathering | null>(null);
   return (
+    <>
+    {map && (
+      <SiteModal title={`Directions · ${map.venue || campus}`} onClose={() => setMap(null)}>
+        <div className="map-modal">
+          <iframe src={mapEmbed(map, campus)} title={`Map of ${map.venue || campus}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+        </div>
+      </SiteModal>
+    )}
     <div className="gather-grid">
       {gatherings.map((g, i) => {
         const isNext = next?.gathering.id === g.id;
@@ -143,9 +152,9 @@ export function GatheringCards({
                 <Icon name="calendar" size={16} /> Add to calendar
               </a>
               {g.mapUrl && (
-                <a className="chip-link" href={g.mapUrl} target="_blank" rel="noopener noreferrer">
+                <button type="button" className="chip-link" onClick={() => setMap(g)}>
                   <Icon name="pin" size={16} /> Directions
-                </a>
+                </button>
               )}
             </div>
             <GatheringActions g={g} consentText={consentText} />
@@ -153,5 +162,24 @@ export function GatheringCards({
         );
       })}
     </div>
+    </>
   );
+}
+
+/** A map that shows inside the site, from the gathering's map link (or its venue if the link has no place in it). */
+function mapEmbed(g: Gathering, campus: string) {
+  let q = '';
+  try {
+    const u = new URL(g.mapUrl || '');
+    q = u.searchParams.get('q') || u.searchParams.get('query') || u.searchParams.get('destination') || '';
+    if (!q) {
+      const place = u.pathname.match(/\/place\/([^/]+)/)?.[1];
+      const at = u.pathname.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      q = place ? decodeURIComponent(place.replace(/\+/g, ' ')) : at ? `${at[1]},${at[2]}` : '';
+    }
+  } catch {
+    /* not a full address: use the venue */
+  }
+  if (!q) q = [g.venue, campus].filter(Boolean).join(', ');
+  return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=16&output=embed`;
 }

@@ -15,6 +15,8 @@ import { EventRegister } from './Church';
 import { AttendBlock, LeadersView, QuickLinks, Typewriter, VideoLibrary, YoutubeChannel } from './Extras';
 import { RhapsodyReader } from './ExtrasClient';
 import { NewHereFlow } from './NewHere';
+import { NewOnly, WelcomeBack } from './NewOnly';
+import { isNewHereLink } from '@/lib/util';
 import { MinistryJoin } from './DeptHeads';
 import { PublicDeptPosts } from './DeptPosts';
 import { ShaderOrbs } from './ShaderOrbs';
@@ -242,16 +244,27 @@ function MessageFeature({ b, ctx }: { b: T.MessageBlock; ctx: Ctx }) {
             {m.summary && <p className="message-summary">{m.summary}</p>}
             <div className="btn-row">
               {m.mediaUrl && (
-                <SmartLink href={m.mediaUrl} className="btn btn-gold">
+                // A YouTube message plays in the Watch section here, not on YouTube.
+                <SmartLink
+                  href={
+                    youtubeEmbed(m.mediaUrl)
+                      ? `/media?v=${youtubeEmbed(m.mediaUrl).split('/').pop()}&t=${encodeURIComponent(m.title || 'Sunday message')}#watch`
+                      : m.mediaUrl
+                  }
+                  className="btn btn-gold"
+                >
                   <Icon name="play" size={16} />
                   <span>{b.primaryLabel || 'Listen to the message'}</span>
                 </SmartLink>
               )}
               {b.rhapsodyUrl && (
-                <SmartLink href={b.rhapsodyUrl} className="btn btn-ghost">
-                  <Icon name="book" size={18} />
-                  <span>{b.rhapsodyLabel || "Today's Rhapsody of Realities"}</span>
-                </SmartLink>
+                <RhapsodyReader
+                  readUrl={ctx.content.settings.links.rhapsodyReadUrl}
+                  siteUrl={b.rhapsodyUrl}
+                  label="Rhapsody of Realities"
+                  button={b.rhapsodyLabel || "Today's Rhapsody of Realities"}
+                  buttonClass="btn btn-ghost"
+                />
               )}
             </div>
           </div>
@@ -405,6 +418,7 @@ function Events({ b, ctx }: { b: T.EventsBlock; ctx: Ctx }) {
 function NewHere({ b, ctx }: { b: T.NewHereBlock; ctx: Ctx }) {
   const s = ctx.content.settings;
   return (
+    <NewOnly fallback={<WelcomeBack />}>
     <Section b={b} className="newhere">
       <div className="wrap">
         <NewHereFlow
@@ -420,6 +434,7 @@ function NewHere({ b, ctx }: { b: T.NewHereBlock; ctx: Ctx }) {
         />
       </div>
     </Section>
+    </NewOnly>
   );
 }
 function Prayer({ b, ctx }: { b: T.PrayerBlock; ctx: Ctx }) {
@@ -618,7 +633,9 @@ function ImageText({ b }: { b: T.ImageTextBlock }) {
 }
 
 function Cta({ b }: { b: T.CtaBlock }) {
-  return (
+  // A call to action that only leads to "I'm new here" is for first-time visitors.
+  const firstVisitOnly = isNewHereLink(b.primary?.href) && !(b.secondary?.label && b.secondary?.href);
+  const panel = (
     <Section b={b}>
       <div className="wrap">
         <div className="cta-panel" data-reveal="">
@@ -633,6 +650,7 @@ function Cta({ b }: { b: T.CtaBlock }) {
       </div>
     </Section>
   );
+  return firstVisitOnly ? <NewOnly>{panel}</NewOnly> : panel;
 }
 
 function Scripture({ b }: { b: T.ScriptureBlock }) {

@@ -7,6 +7,7 @@ import type { ImageRef, Link as LinkT, Social } from '@/lib/types';
 import { cx, focusStyle, isExternal } from '@/lib/util';
 import { Icon, SocialMark } from './icons';
 import { useMember } from './Member';
+import { isNewHereLink } from '@/lib/util';
 import { signOutHere } from '@/lib/members';
 
 function NavLink({ href, className, children, onClick }: { href: string; className?: string; children: React.ReactNode; onClick?: () => void }) {
@@ -72,7 +73,7 @@ export function Header({
   allowToggle: boolean;
   kingschatLogo?: string;
 }) {
-  const { ready, enabled, userId, member } = useMember();
+  const { ready, enabled, userId, member, returning } = useMember();
   const accountLabel = !userId ? 'Sign in' : member?.first_name ? member.first_name : 'My account';
   const raw = usePathname() || '/';
   const pathname = raw.replace(/^\/preview(?=\/|$)/, '') || '/';
@@ -119,7 +120,9 @@ export function Header({
   }, [open]);
 
   const isActive = (href: string) => !isExternal(href) && href !== '/' && (pathname === href || pathname.startsWith(`${href}/`));
-  const links = nav.filter((l) => l.label && l.href);
+  // "I'm new here" is for first-time visitors only.
+  const links = nav.filter((l) => l.label && l.href && !(returning && isNewHereLink(l.href)));
+  const showCta = !!(cta?.label && cta?.href) && !(returning && isNewHereLink(cta.href));
 
   return (
     <>
@@ -189,7 +192,7 @@ export function Header({
               )}
             </div>
           )}
-          {cta?.label && cta?.href && (
+          {showCta && (
             <NavLink href={cta.href} className="btn btn-gold btn-sm header-cta">
               {cta.label}
             </NavLink>
@@ -243,7 +246,7 @@ export function Header({
             <span>Sign out</span>
           </button>
         )}
-        {cta?.label && cta?.href && (
+        {showCta && (
           <NavLink href={cta.href} className="btn btn-gold mobile-cta" onClick={() => setOpen(false)}>
             {cta.label}
           </NavLink>

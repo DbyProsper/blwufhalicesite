@@ -17,6 +17,13 @@ type Ctx = {
   myDept: DeptKey | null;
   /** The department they asked to join or head, while they wait for approval. */
   pendingDept: DeptKey | null;
+  /** How many services their attendance was recorded for. */
+  attended: number;
+  /**
+   * Not a first-time visitor: they have a role beyond "member", serve in or lead a department,
+   * asked to, or attended at least once. "I'm new here" is hidden for them.
+   */
+  returning: boolean;
   favorites: Favorite[];
   refresh: () => Promise<void>;
   isSaved: (key: string) => boolean;
@@ -34,6 +41,8 @@ const MemberCtx = createContext<Ctx>({
   ledDept: null,
   myDept: null,
   pendingDept: null,
+  attended: 0,
+  returning: false,
   favorites: [],
   refresh: async () => {},
   isSaved: () => false,
@@ -52,6 +61,7 @@ export function MemberProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [ledDept, setLedDept] = useState<DeptKey | null>(null);
   const [favorites, setFavorites] = useState<Favorite[]>([]);
+  const [attended, setAttended] = useState(0);
 
   const load = useCallback(
     async (uid: string | null) => {
@@ -60,9 +70,15 @@ export function MemberProvider({ children }: { children: ReactNode }) {
         setIsAdmin(false);
         setLedDept(null);
         setFavorites([]);
+        setAttended(0);
         setReady(true);
         return;
       }
+      // If an admin set this person's email as a department head, this makes them the head.
+      await client.rpc('claim_my_role').then(
+        () => undefined,
+        () => undefined,
+      );
       const [m, a, f] = await Promise.all([
         client.from('members').select('*').eq('user_id', uid).maybeSingle(),
         client.from('admins').select('email').limit(1),
@@ -73,8 +89,12 @@ export function MemberProvider({ children }: { children: ReactNode }) {
       setIsAdmin(!!a.data?.length);
       setFavorites((f.data as Favorite[]) ?? []);
       if (me) {
-        const d = await client.from('departments').select('key').eq('leader_member_id', me.id).maybeSingle();
+        const [d, att] = await Promise.all([
+          client.from('departments').select('key').eq('leader_member_id', me.id).maybeSingle(),
+          client.from('attendance').select('id', { count: 'exact', head: true }).eq('member_id', me.id),
+        ]);
         setLedDept((d.data?.key as DeptKey) ?? null);
+        setAttended(att.count ?? 0);
         // Keep the theme they chose on every device.
         const theme = me.prefs?.theme;
         if ((theme === 'light' || theme === 'dark') && document.documentElement.dataset.theme !== theme) {
@@ -83,7 +103,10 @@ export function MemberProvider({ children }: { children: ReactNode }) {
             localStorage.setItem('blw-theme', theme);
           } catch {}
         }
-      } else setLedDept(null);
+      } else {
+        setLedDept(null);
+        setAttended(0);
+      }
       setReady(true);
     },
     [client],
@@ -144,6 +167,10 @@ export function MemberProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Ctx>(
     () => ({
+      attended,
+      returning:
+        !!member &&
+        (attended > 0 || !!ledDept || isAdmin || member.church_role !== 'member' || !!member.lead_dept || !!member.position),
       ready,
       enabled: !!client,
       userId,
@@ -164,7 +191,7 @@ export function MemberProvider({ children }: { children: ReactNode }) {
       toggleSave,
       savePrefs,
     }),
-    [ready, client, userId, email, member, isAdmin, ledDept, favorites, refresh, savedKeys, toggleSave, savePrefs],
+    [attended, ready, client, userId, email, member, isAdmin, ledDept, favorites, refresh, savedKeys, toggleSave, savePrefs],
   );
 
   return <MemberCtx.Provider value={value}>{children}</MemberCtx.Provider>;

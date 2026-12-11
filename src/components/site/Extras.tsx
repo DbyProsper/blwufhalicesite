@@ -7,7 +7,7 @@ import { SectionHead, SmartLink } from './ui';
 import { Icon } from './icons';
 import { AttendPanel } from './Church';
 import { DeptHeadsGrid } from './DeptHeads';
-import { RhapsodyReader, Typewriter, VideoGrid } from './ExtrasClient';
+import { PcdlCard, RhapsodyReader, Typewriter, VideoGrid } from './ExtrasClient';
 import { WatchHub } from './WatchHub';
 import { channelVideos, watchChannels } from '@/lib/youtube';
 import { nextGathering, DAYS, formatTime } from '@/lib/schedule';
@@ -146,23 +146,7 @@ export function QuickLinks({ b, ctx }: { b: T.QuickLinksBlock; ctx: Ctx }) {
           {b.showRhapsody && (L.rhapsodyReadUrl || L.rhapsodyUrl) && (
             <RhapsodyReader readUrl={L.rhapsodyReadUrl} siteUrl={L.rhapsodyUrl} logo={L.rhapsodyLogo.src} label="Rhapsody of Realities" />
           )}
-          {b.showPcdl && L.pcdlUrl && (
-            <a className="ql-card ql-pcdl" href={L.pcdlUrl} target="_blank" rel="noopener noreferrer">
-              <span className="ql-logo">
-                {L.pcdlLogo.src ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={L.pcdlLogo.src} alt="Pastor Chris Digital Library" />
-                ) : (
-                  <span className="ql-mono">PCDL</span>
-                )}
-              </span>
-              <span className="ql-text">
-                <b>Pastor Chris Digital Library</b>
-                <small>Messages, books and teachings</small>
-              </span>
-              <Icon name="external" size={18} className="ql-arrow" />
-            </a>
-          )}
+          {b.showPcdl && L.pcdlUrl && <PcdlCard url={L.pcdlUrl} logo={L.pcdlLogo.src} />}
           {b.showYoutube && L.youtubeUrl && (
             <SmartLink className="ql-card ql-youtube" href={watchHref(ctx)}>
               <span className="ql-logo ql-logo-yt">
@@ -211,23 +195,12 @@ export async function YoutubeChannel({ b, ctx }: { b: T.YoutubeChannelBlock; ctx
     initialMode = 'latest';
     videos = (await channelVideos(channels[0].channel, 'latest')).slice(0, limit);
   }
-  const url = ctx.content.settings.links.youtubeUrl || 'https://www.youtube.com/@WatchPastorChris';
+  // Everything plays here; there is no link out to YouTube.
   return (
     <section id={b.anchor || 'watch'} className="section section-watch" data-block={b.type}>
       <div className="wrap">
-        <SectionHead heading={b.heading} intro={b.intro}>
-          <a className="btn btn-soft" href={url} target="_blank" rel="noopener noreferrer">
-            <Icon name="youtube" size={18} />
-            <span>Subscribe</span>
-          </a>
-        </SectionHead>
-        <WatchHub
-          blockId={b.id}
-          channels={channels.map((c) => ({ name: c.name }))}
-          initial={videos}
-          initialMode={initialMode}
-          channelUrl={url}
-        />
+        <SectionHead heading={b.heading} intro={b.intro} />
+        <WatchHub blockId={b.id} channels={channels.map((c) => ({ name: c.name }))} initial={videos} initialMode={initialMode} />
       </div>
     </section>
   );

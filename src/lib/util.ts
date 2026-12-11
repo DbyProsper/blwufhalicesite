@@ -10,6 +10,9 @@ export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(' ');
 }
 
+/** A link to the "I'm new here" page, which is only for first-time visitors. */
+export const isNewHereLink = (href?: string | null) => !!href && /^\/new-here(?:[/?#]|$)/.test(href);
+
 export function isExternal(href: string) {
   return /^(https?:)?\/\//.test(href) || href.startsWith('mailto:') || href.startsWith('tel:');
 }

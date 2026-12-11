@@ -2490,6 +2490,10 @@ html.modal-open { overflow: hidden; }
 .video-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 8px; }
 .video-modal { aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; }
 .video-modal iframe, .video-modal video { width: 100%; height: 100%; border: 0; display: block; }
+.map-modal { aspect-ratio: 4 / 3; max-height: 70dvh; width: 100%; border-radius: 14px; overflow: hidden; background: var(--surface-2); }
+.map-modal iframe { width: 100%; height: 100%; border: 0; display: block; }
+.doc-modal { height: min(75dvh, 900px); width: 100%; border-radius: 14px; overflow: hidden; background: #fff; }
+.doc-modal iframe { width: 100%; height: 100%; border: 0; display: block; }
 .save-wrap { position: relative; display: inline-flex; align-items: center; gap: 6px; }
 .save-btn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-strong); background: transparent; color: var(--ink); cursor: pointer; }
 .save-btn.is-saved { color: var(--magenta-ink); border-color: var(--magenta); }
@@ -2573,8 +2577,12 @@ html.modal-open { overflow: hidden; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .profile-form .field select { width: 100%; }
 .saved-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.saved-item { display: flex; gap: 12px; padding: 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2); }
-.saved-item img, .saved-glyph { width: 96px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; flex: 0 0 auto; }
+.saved-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2); }
+/* A 16:9 frame that never stretches to the card's height (the old tall, cropped thumbnails). */
+.saved-thumb { position: relative; display: block; flex: 0 0 128px; width: 128px; aspect-ratio: 16 / 9; align-self: flex-start; overflow: hidden; border-radius: 10px; background: var(--surface); }
+.saved-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.saved-thumb .video-play { width: 30px; height: 30px; }
+.saved-item > div { min-width: 0; }
 .saved-glyph { display: grid; place-items: center; background: var(--surface); }
 .saved-item b { display: block; font-size: 0.95rem; }
 .tour { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -2589,6 +2597,7 @@ html.modal-open { overflow: hidden; }
 /* departments */
 .dept-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 12px; }
 .dept-card { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2); }
+.dept-req { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .people-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
 .person { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2); }
 .person > div:first-child { flex: 1 1 220px; min-width: 0; }

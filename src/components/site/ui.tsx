@@ -3,6 +3,9 @@ import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import type { ImageRef, Link as LinkT } from '@/lib/types';
 import { cx, focusStyle, isExternal } from '@/lib/util';
 import { Icon, type IconName } from './icons';
+import { NewOnly } from './NewOnly';
+import { PriorityImg } from './PriorityImg';
+import { isNewHereLink } from '@/lib/util';
 
 export const vars = (o: Record<string, string | number>) => o as CSSProperties;
 
@@ -59,12 +62,13 @@ export function Btn({
   className?: string;
 }) {
   if (!link?.label || !link?.href) return null;
-  return (
+  const btn = (
     <SmartLink href={link.href} className={cx('btn', `btn-${variant}`, className)}>
       {icon && <Icon name={icon} size={18} />}
       <span>{link.label}</span>
     </SmartLink>
   );
+  return isNewHereLink(link.href) ? <NewOnly>{btn}</NewOnly> : btn;
 }
 
 /** Two of the starter photos are phone screenshots; these crops hide the carousel arrows and badge. */
@@ -86,15 +90,12 @@ export function Img({
   if (!img?.src) return null;
   return (
     <span className={cx('img', cropFor(img.src), className)}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={img.src}
-        alt={img.alt || ''}
-        style={focusStyle(img.src)}
-        loading={priority ? 'eager' : 'lazy'}
-        decoding="async"
-        fetchPriority={priority ? 'high' : 'auto'}
-      />
+      {priority ? (
+        <PriorityImg src={img.src} alt={img.alt || ''} style={focusStyle(img.src)} />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={img.src} alt={img.alt || ''} style={focusStyle(img.src)} loading="lazy" decoding="async" />
+      )}
     </span>
   );
 }

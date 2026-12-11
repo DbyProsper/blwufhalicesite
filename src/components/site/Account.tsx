@@ -17,6 +17,7 @@ import {
   sb,
   signOutHere,
   type DeptKey,
+  type Favorite,
   type Member,
 } from '@/lib/members';
 import { DAYS, formatTime } from '@/lib/schedule';
@@ -145,7 +146,15 @@ export function AccountApp(props: AccountProps) {
           </section>
         )}
         {tab === 'saved' && <Saved />}
-        {tab === 'dept' && <DepartmentArea resources={props.resources} gatherings={props.gatherings} events={props.events} consentText={props.consentText} />}
+        {tab === 'dept' && (
+          <DepartmentArea
+            resources={props.resources}
+            gatherings={props.gatherings}
+            events={props.events}
+            consentText={props.consentText}
+            onProfile={() => setTab('profile')}
+          />
+        )}
         {tab === 'settings' && <Settings />}
       </div>
 
@@ -652,8 +661,20 @@ function Overview({
 
 /* ---------- saved ---------- */
 
+/** The YouTube video a saved item points to, from its key ("yt:ID") or its address. */
+function savedYoutubeId(f: Favorite): string {
+  const fromKey = f.item_key.match(/^yt:([\w-]{11})$/)?.[1];
+  if (fromKey) return fromKey;
+  const fromUrl = (f.url || '').match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/)?.[1];
+  return fromUrl || '';
+}
+
+/** Saved videos play in the Watch section on the Media page, not on YouTube. */
+const watchLink = (id: string, title: string) => `/media?v=${id}&t=${encodeURIComponent(title.slice(0, 140))}#watch`;
+
 function Saved() {
   const { favorites, toggleSave } = useMember();
+  const [play, setPlay] = useState<Favorite | null>(null);
   if (!favorites.length) {
     return (
       <section className="acct-card">
@@ -668,33 +689,64 @@ function Saved() {
     <section className="acct-card">
       <h2 className="h3">Saved ({favorites.length})</h2>
       <ul className="saved-grid">
-        {favorites.map((f) => (
-          <li key={f.item_key} className="saved-item">
-            {f.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={f.image} alt="" loading="lazy" />
-            ) : (
-              <span className="saved-glyph">
-                <Icon name={f.kind === 'youtube' || f.kind === 'video' ? 'play' : 'bookmark'} size={22} />
-              </span>
-            )}
-            <div>
-              <b>{f.title}</b>
-              <small className="muted">{f.kind === 'youtube' ? 'YouTube' : f.kind === 'video' ? 'Video' : f.kind}</small>
-              <div className="btn-row">
-                {f.url && (
-                  <a className="chip-link" href={f.url} target="_blank" rel="noopener noreferrer">
-                    <Icon name="play" size={13} /> Open
-                  </a>
-                )}
-                <button type="button" className="chip-link" onClick={() => toggleSave(f)}>
-                  Remove
-                </button>
+        {favorites.map((f) => {
+          const yt = savedYoutubeId(f);
+          const thumb = yt ? `https://i.ytimg.com/vi/${yt}/mqdefault.jpg` : f.image;
+          const internal = !yt && f.url?.startsWith('/');
+          const playable = !yt && f.kind === 'video' && !!f.url;
+          return (
+            <li key={f.item_key} className="saved-item">
+              {yt ? (
+                <Link className="saved-thumb" href={watchLink(yt, f.title)} aria-label={`Play ${f.title}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={thumb} alt="" loading="lazy" />
+                  <span className="video-play">
+                    <Icon name="play" size={16} />
+                  </span>
+                </Link>
+              ) : thumb ? (
+                <span className="saved-thumb">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={thumb} alt="" loading="lazy" />
+                </span>
+              ) : (
+                <span className="saved-thumb saved-glyph">
+                  <Icon name={f.kind === 'video' ? 'play' : 'bookmark'} size={22} />
+                </span>
+              )}
+              <div>
+                <b>{f.title}</b>
+                <small className="muted">{yt ? 'Video' : f.kind === 'video' ? 'Video' : f.kind}</small>
+                <div className="btn-row">
+                  {yt ? (
+                    <Link className="chip-link" href={watchLink(yt, f.title)}>
+                      <Icon name="play" size={13} /> Watch
+                    </Link>
+                  ) : playable ? (
+                    <button type="button" className="chip-link" onClick={() => setPlay(f)}>
+                      <Icon name="play" size={13} /> Watch
+                    </button>
+                  ) : internal ? (
+                    <Link className="chip-link" href={f.url}>
+                      Open
+                    </Link>
+                  ) : null}
+                  <button type="button" className="chip-link" onClick={() => toggleSave(f)}>
+                    Remove
+                  </button>
+                </div>
               </div>
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
+      {play && (
+        <SiteModal title={play.title} onClose={() => setPlay(null)}>
+          <div className="video-modal">
+            <video src={play.url} controls autoPlay playsInline />
+          </div>
+        </SiteModal>
+      )}
     </section>
   );
 }
