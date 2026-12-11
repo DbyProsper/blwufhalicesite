@@ -177,11 +177,33 @@ export async function listAdmins(): Promise<AdminRow[]> {
   return data ?? [];
 }
 
+export type RoleAdminRow = { member_id: string; name: string; church_role: string; admin_access: 'auto' | 'revoked'; email: string; has_account: boolean };
+
+/** Approved Pastor, Vice Coordinator, Church Administrator and Administration Leader: admins by role. */
+export async function listRoleAdmins(): Promise<RoleAdminRow[]> {
+  if (MODE === 'local') return [];
+  const sb = await supabaseForRequest();
+  const { data, error } = await sb.rpc('role_admins');
+  if (error) throw new Error(error.message);
+  return (data as RoleAdminRow[]) ?? [];
+}
+
+export async function setRoleAdminAccess(memberId: string, on: boolean) {
+  if (MODE === 'local') throw new Error('Team members need Supabase mode.');
+  const sb = await supabaseForRequest();
+  const { error } = await sb.rpc('set_admin_access', { p_member: memberId, p_on: on });
+  if (error) throw new Error(error.message);
+}
+
 export async function addAdmin(email: string, by: string) {
   if (MODE === 'local') throw new Error('Team members need Supabase mode.');
   const sb = await supabaseForRequest();
   const { error } = await sb.from('admins').insert({ email: email.trim().toLowerCase(), added_by: by });
-  if (error) throw new Error(error.code === '23505' ? 'That email is already an admin.' : error.message);
+  if (error) {
+    if (error.code === '23505') throw new Error('That email is already an admin.');
+    if (error.code === '42501' || /row-level security/i.test(error.message)) throw new Error('Only a superadmin can add admins.');
+    throw new Error(error.message);
+  }
 }
 
 export async function removeAdmin(email: string) {

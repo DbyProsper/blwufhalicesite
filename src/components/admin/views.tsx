@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 // The admin screens. Each one edits part of the draft through `update`; AdminApp saves and previews it.
 
@@ -997,8 +997,17 @@ export function HistoryView({
 
 /* ---------- Team ---------- */
 
+type RoleAdmin = { member_id: string; name: string; church_role: string; admin_access: 'auto' | 'revoked'; email: string; has_account: boolean };
+const ROLE_ADMIN_LABEL: Record<string, string> = {
+  pastor: 'Pastor / Coordinator',
+  'vice-coordinator': 'Vice Coordinator',
+  'church-admin': 'Church Administrator',
+  'admin-leader': 'Administration Leader',
+};
+
 export function TeamView({ mode }: ViewProps & { mode: 'local' | 'supabase' }) {
   const [admins, setAdmins] = useState<{ email: string; added_at: string; added_by: string | null; super: boolean }[] | null>(null);
+  const [roleAdmins, setRoleAdmins] = useState<RoleAdmin[]>([]);
   const [me, setMe] = useState('');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -1013,6 +1022,7 @@ export function TeamView({ mode }: ViewProps & { mode: 'local' | 'supabase' }) {
       return;
     }
     setAdmins(out.admins);
+    setRoleAdmins(out.roleAdmins || []);
     setMe(out.me);
   }, []);
 
@@ -1067,16 +1077,76 @@ export function TeamView({ mode }: ViewProps & { mode: 'local' | 'supabase' }) {
     load();
   };
 
+  const setAccess = async (r: RoleAdmin, on: boolean) => {
+    const q = on
+      ? `Give ${r.name} admin rights again? They can edit the website and manage the church register.`
+      : `Take admin rights away from ${r.name}? They keep their role (${ROLE_ADMIN_LABEL[r.church_role] || r.church_role}) but lose access to the admin area straight away.`;
+    if (!window.confirm(q)) return;
+    setError('');
+    const res = await fetch('/api/admin/team', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ memberId: r.member_id, access: on }) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) return setError(out.error || 'Could not change that.');
+    load();
+  };
+
   return (
     <>
       <ViewHead
         title="Team"
         intro={
           iAmSuper
-            ? 'People who can edit and publish the website. As a superadmin you can also make other superadmins and remove admins.'
-            : 'People who can edit and publish the website. Only a superadmin can remove admins.'
+            ? 'People who can edit and publish the website. As a superadmin you add admins, make other superadmins, and give or take away anyone’s admin rights.'
+            : 'People who can edit and publish the website. Only a superadmin can add or remove admins.'
         }
       />
+      <div className="a-card a-pad">
+        <h2 className="a-h2">Leadership admins</h2>
+        <p className="a-muted">
+          An approved Pastor, Vice Coordinator, Church Administrator or Administration Leader becomes an admin automatically when they sign in.
+          {iAmSuper ? ' You can take that away from anyone, and give it back.' : ' Only a superadmin can take that away.'}
+        </p>
+        {roleAdmins.length === 0 ? (
+          <p className="a-muted">Nobody holds one of these roles yet. Approve the role on a member’s profile (Members) or their join request.</p>
+        ) : (
+          <ul className="a-history">
+            {roleAdmins.map((r) => {
+              const isMe = !!r.email && r.email === me;
+              const superRow = !!admins?.find((a) => a.email === r.email && a.super);
+              return (
+                <li key={r.member_id} className="a-card">
+                  <div>
+                    <strong>{r.name}</strong>
+                    <span className="a-pill">{ROLE_ADMIN_LABEL[r.church_role] || r.church_role}</span>
+                    {isMe && <span className="a-pill a-pill-live">You</span>}
+                    {r.admin_access === 'revoked' ? (
+                      <span className="a-pill a-pill-warn">Admin rights taken away</span>
+                    ) : r.has_account ? (
+                      <span className="a-pill a-pill-live">Admin</span>
+                    ) : (
+                      <span className="a-pill">Admin once they create an account</span>
+                    )}
+                    {r.email && <span className="a-muted">{r.email}</span>}
+                  </div>
+                  {iAmSuper && !isMe && !superRow && (
+                    <div className="a-row">
+                      {r.admin_access === 'revoked' ? (
+                        <Btn small kind="primary" onClick={() => setAccess(r, true)}>
+                          Give admin rights
+                        </Btn>
+                      ) : (
+                        <Btn small kind="danger" onClick={() => setAccess(r, false)}>
+                          Take away admin rights
+                        </Btn>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+      {iAmSuper ? (
       <div className="a-card a-pad">
         <label className="a-label" htmlFor="new-admin">
           Add an admin by email
@@ -1100,6 +1170,10 @@ export function TeamView({ mode }: ViewProps & { mode: 'local' | 'supabase' }) {
         {done && <p className="a-status-msg">{done}</p>}
         {error && <p className="a-error">{error}</p>}
       </div>
+      ) : (
+        error && <p className="a-error">{error}</p>
+      )}
+      <h2 className="a-h2">Admins added by email</h2>
       {admins === null ? (
         <p className="a-muted">Loading…</p>
       ) : (

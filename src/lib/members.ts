@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 // Member accounts, attendance and departments all talk to Supabase straight from the browser.
 // Row-level security and the SECURITY DEFINER functions in supabase/migrations/0002_church.sql
@@ -33,6 +33,8 @@ export type ChurchRole =
   | 'cell-leader'
   | 'dept-leader'
   | 'vice-coordinator'
+  | 'church-admin'
+  | 'admin-leader'
   | 'pastor';
 
 export const ROLES: { value: ChurchRole; label: string }[] = [
@@ -47,11 +49,15 @@ export const ROLES: { value: ChurchRole; label: string }[] = [
   { value: 'cell-leader', label: 'Cell leader' },
   { value: 'dept-leader', label: 'Department leader' },
   { value: 'vice-coordinator', label: 'Vice Coordinator' },
+  { value: 'church-admin', label: 'Church Administrator' },
+  { value: 'admin-leader', label: 'Administration Leader' },
   { value: 'pastor', label: 'Pastor / Coordinator' },
 ];
 
 export const roleLabel = (r: string) => ROLES.find((x) => x.value === r)?.label || r;
-export const LEADER_ROLES: string[] = ['pastor', 'vice-coordinator', 'dept-leader', 'cell-leader'];
+export const LEADER_ROLES: string[] = ['pastor', 'vice-coordinator', 'church-admin', 'admin-leader', 'dept-leader', 'cell-leader'];
+/** Approved holders of these roles are admins automatically (a superadmin can revoke it). */
+export const ADMIN_ROLES: string[] = ['pastor', 'vice-coordinator', 'church-admin', 'admin-leader'];
 
 export const YEARS = ['1st year', '2nd year', '3rd year', '4th year', 'Honours', 'Masters', 'PhD', 'Staff', 'Not a student'];
 

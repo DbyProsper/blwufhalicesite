@@ -1,4 +1,4 @@
-﻿// One component per section type. Pages are just ordered lists of these, edited in /admin.
+// One component per section type. Pages are just ordered lists of these, edited in /admin.
 
 import type { ReactNode } from 'react';
 import type * as T from '@/lib/types';
@@ -11,7 +11,7 @@ import { Countdown, GatheringCards, NextUpPill } from './Live';
 import { Gallery } from './Gallery';
 import { ContactForm, PrayerForm } from './Forms';
 import { CellFinder } from './CellFinder';
-import { EventRegister } from './Church';
+import { AttendNow, EventRegister } from './Church';
 import { AttendBlock, LeadersView, QuickLinks, Typewriter, VideoLibrary, YoutubeChannel } from './Extras';
 import { RHAPSODY_LOGO, RhapsodyReader } from './ExtrasClient';
 import { NewHereFlow } from './NewHere';
@@ -387,6 +387,7 @@ function Events({ b, ctx }: { b: T.EventsBlock; ctx: Ctx }) {
                     </p>
                     {e.description && <p className="event-desc">{e.description}</p>}
                     <div className="event-actions">
+                      <AttendNow id={e.id} consentText={ctx.content.settings.members.consentText} />
                       <EventRegister e={e} consentText={ctx.content.settings.members.consentText} today={ctx.today} />
                       {e.link && (
                         <Btn

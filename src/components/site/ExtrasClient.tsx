@@ -84,12 +84,39 @@ export function MutedVideo({ src, poster, title, autoPlay = true }: { src: strin
 
   useEffect(() => {
     const v = ref.current;
-    if (!v || !autoPlay) return;
+    if (!v) return;
+    // iOS Safari only autoplays when the element itself carries the muted attribute; React sets just the
+    // property, so set all three before any play() call.
+    v.muted = true;
+    v.defaultMuted = true;
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
+    v.setAttribute('webkit-playsinline', '');
+    if (!autoPlay) return;
+    const tryPlay = () => {
+      if (v.paused) v.play().catch(() => {});
+    };
     // Only play while on screen, to save data.
-    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? v.play().catch(() => {}) : v.pause()), { threshold: 0.35 });
+    let visible = false;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        visible = e.isIntersecting;
+        if (visible) tryPlay();
+        else v.pause();
+      },
+      { threshold: 0.25 },
+    );
     io.observe(v);
-    return () => io.disconnect();
-  }, [autoPlay]);
+    // iOS may not have data yet when it scrolls into view; retry once it can play.
+    const onReady = () => visible && tryPlay();
+    v.addEventListener('loadeddata', onReady);
+    v.addEventListener('canplay', onReady);
+    return () => {
+      io.disconnect();
+      v.removeEventListener('loadeddata', onReady);
+      v.removeEventListener('canplay', onReady);
+    };
+  }, [autoPlay, src]);
 
   if (yt) {
     return (
@@ -106,7 +133,18 @@ export function MutedVideo({ src, poster, title, autoPlay = true }: { src: strin
   }
   return (
     <span className="mvideo">
-      <video ref={ref} src={src} poster={poster || undefined} muted={muted} loop playsInline preload="metadata" controls={!muted} />
+      <video
+        ref={ref}
+        // "#t=0.1" makes iOS paint the first frame instead of a black box before playback starts.
+        src={poster || src.includes('#') ? src : `${src}#t=0.1`}
+        poster={poster || undefined}
+        muted={muted}
+        autoPlay={autoPlay}
+        loop
+        playsInline
+        preload={autoPlay ? 'auto' : 'metadata'}
+        controls={!muted}
+      />
       <button
         type="button"
         className="mvideo-sound"

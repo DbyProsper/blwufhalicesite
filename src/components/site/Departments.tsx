@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 // The "My department" tab: join a team, your team's resources and WhatsApp group,
 // leader tools (join requests, team list, group link), the prayer manager's requests
@@ -64,7 +64,7 @@ export function DepartmentArea({
     (r.audience === 'members' ||
       r.audience === 'everyone' ||
       r.audience === dept ||
-      (r.audience === 'leaders' && (!!ledDept || ['pastor', 'vice-coordinator', 'dept-leader', 'cell-leader'].includes(member.church_role))));
+      (r.audience === 'leaders' && (!!ledDept || ['pastor', 'vice-coordinator', 'church-admin', 'admin-leader', 'dept-leader', 'cell-leader'].includes(member.church_role))));
   const mine = resources.filter(audience);
   // Waiting for approval: they see what the department offers, but it stays locked.
   const waiting = !dept && pendingDept ? pendingDept : null;

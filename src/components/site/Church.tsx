@@ -416,7 +416,154 @@ export function EventRegister({ e, consentText, today }: { e: EventItem; consent
 
 type Open = { type: 'gathering' | 'event'; id: string; title: string };
 
-export function AttendPanel({ heading, text, consentText, nextLabel }: { heading?: string; text?: string; consentText?: string; nextLabel?: string }) {
+/** What is open for attendance right now (one request per page, refreshed every few minutes). */
+let openCache: { at: number; p: Promise<Open[]> } | null = null;
+export function openServices(): Promise<Open[]> {
+  const c = sb();
+  if (!c) return Promise.resolve([]);
+  if (!openCache || Date.now() - openCache.at > 120_000) {
+    openCache = {
+      at: Date.now(),
+      p: (async () => {
+        const { data } = await c.rpc('open_services');
+        return (data as Open[]) ?? [];
+      })(),
+    };
+  }
+  return openCache.p;
+}
+
+/** Re-checks every two minutes so the button appears as soon as the register opens. */
+export function useOpenServices(): Open[] | null {
+  const [open, setOpen] = useState<Open[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = () => openServices().then((l) => alive && setOpen(l));
+    load();
+    const t = window.setInterval(load, 120_000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, []);
+  return open;
+}
+
+const DONE_KEY = 'blw-attended';
+function loadDone(): Record<string, string> {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(DONE_KEY) || '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+}
+function saveDone(d: Record<string, string>) {
+  try {
+    sessionStorage.setItem(DONE_KEY, JSON.stringify(d));
+    window.dispatchEvent(new Event('blw-attended'));
+  } catch {
+    /* private mode */
+  }
+}
+
+/** A floating "on now: record attendance" button, shown on every page while a register is open. */
+export function LiveAttend({ consentText }: { consentText?: string }) {
+  const { enabled } = useMember();
+  const open = useOpenServices();
+  const [done, setDone] = useState<Record<string, string>>({});
+  const [shown, setShown] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [onAttend, setOnAttend] = useState(false);
+
+  useEffect(() => {
+    setDone(loadDone());
+    setOnAttend(window.location.pathname.startsWith('/attend'));
+    const sync = () => setDone(loadDone());
+    window.addEventListener('blw-attended', sync);
+    return () => window.removeEventListener('blw-attended', sync);
+  }, []);
+
+  if (!enabled || !open || onAttend) return null;
+  const left = open.filter((s) => !done[s.id]);
+  if (left.length === 0 && !shown) return null;
+  const first = left[0];
+
+  return (
+    <>
+      {first && !hidden && (
+        <div className="live-attend" role="region" aria-label="Attendance register is open">
+          <span className="live-dot" aria-hidden="true" />
+          <span className="live-attend-text">
+            <small>{left.length > 1 ? `${left.length} on now` : first.type === 'event' ? 'Event on now' : 'On now'}</small>
+            <strong>{left.length > 1 ? left.map((s) => s.title).join(' · ') : first.title}</strong>
+          </span>
+          <button type="button" className="btn btn-gold" onClick={() => setShown(true)}>
+            <Icon name="check" size={18} />
+            <span>Record attendance</span>
+          </button>
+          <button type="button" className="icon-btn live-attend-x" aria-label="Hide" onClick={() => setHidden(true)}>
+            <Icon name="close" size={16} />
+          </button>
+        </div>
+      )}
+      {shown && (
+        <SiteModal title="Record attendance" onClose={() => setShown(false)}>
+          <AttendPanel consentText={consentText} />
+        </SiteModal>
+      )}
+    </>
+  );
+}
+
+/** The register button inside a gathering or event card, only while that one is open. */
+export function AttendNow({ id, consentText }: { id: string; consentText?: string }) {
+  const { enabled } = useMember();
+  const open = useOpenServices();
+  const [shown, setShown] = useState(false);
+  const [done, setDone] = useState<Record<string, string>>({});
+  useEffect(() => {
+    setDone(loadDone());
+    const sync = () => setDone(loadDone());
+    window.addEventListener('blw-attended', sync);
+    return () => window.removeEventListener('blw-attended', sync);
+  }, []);
+  const s = open?.find((x) => x.id === id);
+  if (!enabled || !s) return null;
+  return (
+    <div className="attend-now">
+      {done[id] ? (
+        <span className="reg-done">
+          <Icon name="check" size={16} /> You’re marked present
+        </span>
+      ) : (
+        <button type="button" className="btn btn-gold attend-now-btn" onClick={() => setShown(true)}>
+          <span className="live-dot" aria-hidden="true" />
+          <span>On now · Record attendance</span>
+        </button>
+      )}
+      {shown && (
+        <SiteModal title="Record attendance" onClose={() => setShown(false)}>
+          <AttendPanel consentText={consentText} only={id} />
+        </SiteModal>
+      )}
+    </div>
+  );
+}
+
+export function AttendPanel({
+  heading,
+  text,
+  consentText,
+  nextLabel,
+  only,
+}: {
+  heading?: string;
+  text?: string;
+  consentText?: string;
+  nextLabel?: string;
+  only?: string;
+}) {
   const { enabled, ready, userId, member } = useMember();
   const [open, setOpen] = useState<Open[] | null>(null);
   const [done, setDone] = useState<Record<string, string>>({});
@@ -425,15 +572,13 @@ export function AttendPanel({ heading, text, consentText, nextLabel }: { heading
   const [guestFor, setGuestFor] = useState<Open | null>(null);
 
   useEffect(() => {
-    const c = sb();
-    if (!c) return;
-    c.rpc('open_services').then(({ data }: { data: unknown }) => {
-      const list = (data as Open[]) ?? [];
-      setOpen(list);
+    setDone(loadDone());
+    openServices().then((list) => {
+      if (only) return setOpen(list.filter((s) => s.id === only));
       const want = new URLSearchParams(window.location.search).get('g');
-      if (want && list.length > 1) setOpen([...list.filter((s) => s.id === want), ...list.filter((s) => s.id !== want)]);
+      setOpen(want && list.length > 1 ? [...list.filter((s) => s.id === want), ...list.filter((s) => s.id !== want)] : list);
     });
-  }, []);
+  }, [only]);
 
   if (!enabled) return <p className="muted">The attendance register needs the church database.</p>;
 
@@ -442,7 +587,9 @@ export function AttendPanel({ heading, text, consentText, nextLabel }: { heading
     if (!c) return;
     const { data, error: err } = await c.rpc('record_attendance', { p: { type: s.type, id: s.id, ...(guest || {}) } });
     if (err) throw err;
-    setDone((d) => ({ ...d, [s.id]: (data as { status: string }).status }));
+    const next = { ...loadDone(), [s.id]: (data as { status: string }).status };
+    setDone(next);
+    saveDone(next);
   }
 
   async function tap(s: Open) {

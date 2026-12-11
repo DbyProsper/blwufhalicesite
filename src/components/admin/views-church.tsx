@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 // Church admin screens: responses (with live alerts), members, attendance, follow-up,
 // analytics and departments. They read and write Supabase straight from the browser;
@@ -468,7 +468,7 @@ export function MembersView(_: ViewProps) {
   const shown = (rows ?? []).filter((m) => {
     if (role === 'pending' && m.role_status !== 'pending') return false;
     if (role === 'accounts' && !m.has_account) return false;
-    if (role === 'leaders' && !['pastor', 'vice-coordinator', 'dept-leader', 'cell-leader'].includes(m.church_role) && !m.position) return false;
+    if (role === 'leaders' && !['pastor', 'vice-coordinator', 'church-admin', 'admin-leader', 'dept-leader', 'cell-leader'].includes(m.church_role) && !m.position) return false;
     if (!['all', 'pending', 'accounts', 'leaders'].includes(role) && m.church_role !== role) return false;
     if (!q) return true;
     const s = q.toLowerCase();
@@ -838,7 +838,7 @@ export function AttendanceView(_: ViewProps) {
 /* Follow-up (non-leaders)                                             */
 /* =================================================================== */
 
-const LEADERS = ['pastor', 'vice-coordinator', 'dept-leader', 'cell-leader'];
+const LEADERS = ['pastor', 'vice-coordinator', 'church-admin', 'admin-leader', 'dept-leader', 'cell-leader'];
 const FU = [
   { value: 'to-contact', label: 'To contact' },
   { value: 'contacted', label: 'Contacted' },

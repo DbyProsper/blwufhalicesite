@@ -1673,3 +1673,5 @@ select.a-input {
 .a-row-end { justify-content: flex-end; }
 @media (max-width: 640px) { .a-framer { --fh: min(36dvh, 300px); } .a-framer-mini { height: 44px; } }
 
+
+.a-pill-warn { background: rgba(230, 62, 155, 0.14); color: #e63e9b; border-color: rgba(230, 62, 155, 0.35); }
