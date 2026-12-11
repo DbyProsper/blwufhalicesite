@@ -1,5 +1,6 @@
-﻿// Videos for the "Watch" section: latest, top, past livestreams, or a search — only ever
-// from the channels the admin listed on that section, so search stays inside those channels.
+// Videos for the "Watch" section: latest, top, past livestreams, or a search. Lists come from the
+// channels the admin listed; a search on the Pastor Chris or LoveWorld Singers tab also looks across
+// the ministry's other channels, keeping only videos on that subject.
 
 import { getPublishedContent } from '@/lib/store/public';
 import { allow, clientIp } from '@/lib/ratelimit';
@@ -28,7 +29,7 @@ export async function GET(req: Request) {
 
   const channels = watchChannels(block.channels, block.channel || content.settings.links.youtubeChannel);
   const picked = all ? channels : [channels[Math.min(tab, channels.length - 1)]];
-  const lists = await Promise.all(picked.map((c) => channelVideos(c.channel, mode, q).then((v) => v.map((x) => ({ ...x, channel: c.name })))));
+  const lists = await Promise.all(picked.map((c) => channelVideos(c.channel, mode, q, c.name).then((v) => v.map((x) => ({ ...x, channel: c.name })))));
 
   // Several channels: interleave so each one shows near the top.
   const merged: (typeof lists)[number] = [];

@@ -1,4 +1,4 @@
-﻿// Sections added with member accounts: leaders, Rhapsody/PCDL/YouTube buttons, the video library,
+// Sections added with member accounts: leaders, Rhapsody/PCDL/YouTube buttons, the video library,
 // the YouTube channel and the attendance register.
 
 import type * as T from '@/lib/types';
@@ -185,10 +185,10 @@ export async function YoutubeChannel({ b, ctx }: { b: T.YoutubeChannelBlock; ctx
   const channels = watchChannels(b.channels, main);
   const limit = Math.max(1, Math.min(30, b.limit || 24));
   let initialMode: 'top' | 'latest' = 'top';
-  let videos = (await channelVideos(channels[0].channel, 'top')).slice(0, limit);
+  let videos = (await channelVideos(channels[0].channel, 'top', '', channels[0].name)).slice(0, limit);
   if (!videos.length) {
     initialMode = 'latest';
-    videos = (await channelVideos(channels[0].channel, 'latest')).slice(0, limit);
+    videos = (await channelVideos(channels[0].channel, 'latest', '', channels[0].name)).slice(0, limit);
   }
   const L = ctx.content.settings.links;
   // Everything plays here; there is no link out to YouTube.

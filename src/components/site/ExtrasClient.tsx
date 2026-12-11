@@ -230,6 +230,21 @@ export function VideoGrid({ videos }: { videos: VideoItem[] }) {
           const thumb = v.poster?.src || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : '');
           return (
             <article key={v.id} className="video-card" data-reveal="">
+              {playing?.id === v.id ? (
+                // Plays right here in the card (one at a time); no pop-up.
+                <div className="video-thumb video-inline">
+                  {yt ? (
+                    <iframe
+                      src={`${yt}?autoplay=1&playsinline=1&rel=0`}
+                      title={v.title}
+                      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <video src={v.src} poster={v.poster?.src || undefined} controls autoPlay playsInline />
+                  )}
+                </div>
+              ) : (
               <button type="button" className="video-thumb" onClick={() => setPlaying(v)} aria-label={`Play ${v.title}`}>
                 {thumb ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -241,6 +256,7 @@ export function VideoGrid({ videos }: { videos: VideoItem[] }) {
                   <Icon name="play" size={22} />
                 </span>
               </button>
+              )}
               <div className="video-body">
                 <h3>{v.title}</h3>
                 <p className="small muted">{[v.speaker, v.date && formatDate(v.date)].filter(Boolean).join(' · ')}</p>
@@ -254,22 +270,6 @@ export function VideoGrid({ videos }: { videos: VideoItem[] }) {
           );
         })}
       </div>
-      {playing && (
-        <SiteModal title={playing.title} onClose={() => setPlaying(null)}>
-          <div className="video-modal">
-            {youtubeEmbed(playing.src) ? (
-              <iframe
-                src={`${youtubeEmbed(playing.src)}?autoplay=1&rel=0`}
-                title={playing.title}
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-              />
-            ) : (
-              <video src={playing.src} poster={playing.poster?.src || undefined} controls autoPlay playsInline />
-            )}
-          </div>
-        </SiteModal>
-      )}
     </>
   );
 }
@@ -287,7 +287,7 @@ export function YoutubePlayer({ videos, channelUrl }: { videos: YtVideo[]; chann
       <div className="yt-stage">
         {start ? (
           <iframe
-            src={`https://www.youtube-nocookie.com/embed/${current.id}?autoplay=1&rel=0`}
+            src={`https://www.youtube-nocookie.com/embed/${current.id}?autoplay=1&playsinline=1&rel=0`}
             title={current.title}
             allow="autoplay; encrypted-media; picture-in-picture"
             allowFullScreen
@@ -339,6 +339,15 @@ export function YoutubePlayer({ videos, channelUrl }: { videos: YtVideo[]; chann
 export const RHAPSODY_LOGO = '/images/rhapsody-logo.webp';
 export const PCDL_LOGO = '/images/pcdl-logo.png';
 
+/** A small link above a reader, for anyone who prefers it in its own tab. */
+function NewTab({ href }: { href: string }) {
+  return (
+    <a className="reader-newtab" href={href} target="_blank" rel="noopener noreferrer">
+      <Icon name="external" size={13} /> Open in new tab
+    </a>
+  );
+}
+
 /** The logo inside a gold or ghost button. */
 function BtnLogo({ src, kind }: { src: string; kind: 'rhapsody' | 'pcdl' }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -385,6 +394,7 @@ export function RhapsodyReader({
       )}
       {open && (
         <SiteModal title="Rhapsody of Realities" onClose={() => setOpen(false)}>
+          <NewTab href={src} />
           <div className="reader">
             <p className="muted reader-wait">Opening today’s devotional…</p>
             <iframe src={src} title="Rhapsody of Realities" referrerPolicy="no-referrer" />
@@ -421,6 +431,7 @@ export function PcdlCard({ url, button, buttonClass = 'btn btn-ghost' }: { url: 
       )}
       {open && (
         <SiteModal title="Pastor Chris Digital Library" onClose={() => setOpen(false)}>
+          <NewTab href={url} />
           <div className="reader">
             <p className="muted reader-wait">Opening the library…</p>
             <iframe src={url} title="Pastor Chris Digital Library" referrerPolicy="no-referrer" />

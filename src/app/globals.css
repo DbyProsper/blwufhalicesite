@@ -2482,6 +2482,10 @@ html.modal-open { overflow: hidden; }
 .reader iframe { position: relative; z-index: 1; width: 100%; height: 100%; border: 0; display: block; background: transparent; }
 .reader-wait { position: absolute; inset: 0; z-index: 0; display: grid; place-items: center; color: #555 !important; pointer-events: none; margin: 0; }
 .reader-foot { margin: 10px 0 0; }
+.reader-newtab { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 8px; font-size: 0.8rem; font-weight: 600; color: var(--muted); text-decoration: none; }
+.reader-newtab:hover { color: var(--gold); }
+.video-inline { cursor: default; }
+.video-inline iframe, .video-inline video { width: 100%; height: 100%; border: 0; display: block; background: #000; }
 
 /* videos */
 .mvideo { position: relative; display: block; width: 100%; height: 100%; background: #000; }
@@ -2604,7 +2608,7 @@ html.modal-open { overflow: hidden; }
 .saved-item b { display: block; font-size: 0.95rem; }
 .tour { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 /* The tour floats in a corner, so the page it points to stays visible and usable. */
-.tour-dock { position: fixed; right: 18px; bottom: 18px; z-index: 60; width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 110px); overflow: auto; padding: 14px 18px 18px; border-radius: 22px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); animation: tour-in 0.35s ease both; }
+.tour-dock { position: fixed; right: 18px; bottom: 18px; z-index: 60; width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 110px); overflow: auto; padding: 14px 18px 18px; border-radius: 22px; border: 1px solid var(--line-strong); background: var(--surface-solid); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); animation: tour-in 0.35s ease both; }
 .tour-dock-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
 .tour-dock-count { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
 .tour-dock .tour-icon { width: 52px; height: 52px; border-radius: 16px; }
@@ -2686,6 +2690,14 @@ html.modal-open { overflow: hidden; }
 .head-chip small, .ministry-head small { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .head-avatar { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--gold); color: var(--btn-ink); font-weight: 700; }
 .head-avatar img { width: 100%; height: 100%; object-fit: cover; }
+/* In a department card the head sits on its own row under the name, so it never squeezes on phones. */
+.dept-card { flex-wrap: wrap; }
+.dept-card > b { flex: 1 1 auto; }
+.dept-card > .btn, .dept-card > button, .dept-card .dept-req { flex: none; white-space: nowrap; }
+.dept-card .head-chip { order: 3; flex: 1 1 100%; margin: 0; border-radius: 14px; flex-wrap: nowrap; min-width: 0; }
+.head-chip > span:nth-child(2) { min-width: 0; flex: 1 1 auto; }
+.head-chip b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.head-chip .chip-link { flex: none; white-space: nowrap; }
 .ministry-join { display: grid; gap: 10px; margin-top: 10px; }
 .ministry-head { display: flex; align-items: center; gap: 10px; }
 .ministry-head .head-avatar { width: 48px; height: 48px; flex-basis: 48px; }
@@ -2751,7 +2763,7 @@ html.modal-open { overflow: hidden; }
 .watch-status { margin: 0; }
 .section-watch { scroll-margin-top: 90px; }
 .yt-stage { scroll-margin-top: 100px; }
-@media (max-width: 860px) { .yt { grid-template-columns: 1fr; } .watch-scope { margin-left: 0; width: 100%; } .watch-search { max-width: none; } }
+@media (max-width: 860px) { .yt { grid-template-columns: 1fr; } .watch-scope { margin-left: 0; width: 100%; } .watch-search { max-width: none; flex: 1 1 100%; min-width: 0; box-sizing: border-box; } }
 
 /* ---------- live attendance button ---------- */
 .live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--magenta); --pulse: rgba(230, 62, 155, 0.55); animation: pulse 2.2s infinite; flex: none; }

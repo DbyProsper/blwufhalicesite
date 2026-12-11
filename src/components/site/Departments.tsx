@@ -242,7 +242,7 @@ export function ResourceList({ items, locked }: { items: Resource[]; locked?: bo
             <TutorialPlayer query={youtubeSearchQuery(play.url)} />
           ) : youtubeEmbed(play.url) ? (
             <div className="video-modal">
-              <iframe src={`${youtubeEmbed(play.url)}?autoplay=1&rel=0`} title={play.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+              <iframe src={`${youtubeEmbed(play.url)}?autoplay=1&playsinline=1&rel=0`} title={play.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
             </div>
           ) : /\.(mp4|webm|mov)(\?|$)/i.test(play.url) ? (
             <div className="video-modal">
@@ -292,7 +292,7 @@ function TutorialPlayer({ query }: { query: string }) {
       <div className="video-modal">
         <iframe
           key={current}
-          src={`https://www.youtube-nocookie.com/embed/${current}?autoplay=1&rel=0`}
+          src={`https://www.youtube-nocookie.com/embed/${current}?autoplay=1&playsinline=1&rel=0`}
           title={videos.find((v) => v.id === current)?.title || 'Tutorial'}
           allow="autoplay; encrypted-media; picture-in-picture"
           allowFullScreen

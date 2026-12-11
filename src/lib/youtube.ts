@@ -1,8 +1,8 @@
-﻿// Videos from the YouTube channels the site lists (Pastor Chris, LoveWorld Singers, …).
+// Videos from the YouTube channels the site lists (Pastor Chris, LoveWorld Singers, …).
 // Searches stay inside those channels. With YOUTUBE_API_KEY set it uses YouTube's official
 // Data API; without it, the channel's public pages and its RSS feed.
 
-export type YtVideo = { id: string; title: string; published: string; when?: string; views?: number; live?: boolean };
+export type YtVideo = { id: string; title: string; published: string; when?: string; views?: number; live?: boolean; by?: string };
 export type YtMode = 'latest' | 'top' | 'streams' | 'search';
 export type YtChannel = { name: string; channel: string };
 
@@ -108,6 +108,7 @@ function fromPage(html: string): YtVideo[] {
         when: v.publishedTimeText?.simpleText || '',
         views: viewsOf(viewText),
         live: !!JSON.stringify(v.badges || '').includes('LIVE'),
+        by: v.ownerText?.runs?.[0]?.text || v.longBylineText?.runs?.[0]?.text || '',
       });
       return;
     }
@@ -115,6 +116,7 @@ function fromPage(html: string): YtVideo[] {
       const l = o.lockupViewModel;
       const meta = l.metadata?.lockupMetadataViewModel;
       const parts: string[] = [];
+      const by = meta?.metadata?.contentMetadataViewModel?.metadataRows?.[0]?.metadataParts?.[0]?.text?.content || '';
       for (const row of meta?.metadata?.contentMetadataViewModel?.metadataRows || [])
         for (const p of row.metadataParts || []) {
           if (p.text?.content) parts.push(p.text.content);
@@ -128,6 +130,7 @@ function fromPage(html: string): YtVideo[] {
         when: parts.find((p) => /ago|Streamed|Premiered/i.test(p)) || '',
         views: viewsOf(parts.find((p) => /view|watching/i.test(p)) || ''),
         live: parts.some((p) => /watching/i.test(p)),
+        by,
       });
       return;
     }
@@ -206,12 +209,82 @@ export async function searchVideos(q: string): Promise<YtVideo[]> {
   }
 }
 
-/** Videos from one channel. Search only ever looks inside that channel. */
-export async function channelVideos(channel: string, mode: YtMode, q = ''): Promise<YtVideo[]> {
+/* ---------- what each tab is about ---------- */
+
+/** Not a message or a song: news, tributes, interviews, reactions. */
+const OFF_TOPIC = /\b(president|governor|senator|minister of|tribute|funeral|burial|condolence|news|interview|documentary|joins|honou?rs?|honou?ring|reacts?|reaction|exposed|scam|fake|false prophet|debunk|parody|prank|podcast)\b/i;
+const MUSIC = /singers|praise|worship|song|hymn|medley|music|choir|ministration|album|audio|lyric|psalm|hallelujah|chant|anthem/i;
+
+type Topic = {
+  /** Words added to a search across YouTube. */
+  query: string;
+  /** A video from outside the channel must name the subject in its title… */
+  title: RegExp;
+  /** …and come from one of the ministry's own channels. */
+  by: RegExp;
+  /** Every video shown on the tab must pass this. */
+  keep: (v: YtVideo) => boolean;
+};
+
+function topicOf(name: string): Topic | null {
+  if (/singer/i.test(name))
+    return {
+      query: 'LoveWorld Singers',
+      title: /love\s?world singers|\blw singers/i,
+      by: /love\s?world|singers|lmam/i,
+      keep: (v) => MUSIC.test(v.title) && !OFF_TOPIC.test(v.title),
+    };
+  if (/pastor chris/i.test(name))
+    return {
+      query: 'Pastor Chris',
+      title: /pastor chris|oyakhilome/i,
+      by: /pastor chris|oyakhilome|christ embassy|love\s?world|rhapsody|healing school|pcdl|\bcec\b|\bblw\b/i,
+      keep: (v) => !OFF_TOPIC.test(v.title),
+    };
+  return null;
+}
+
+/** All of YouTube searched, keeping only the ministry's own videos on this subject. */
+async function wideSearch(topic: Topic, query: string): Promise<YtVideo[]> {
+  const words = topic.title.test(query) ? query : `${topic.query} ${query}`;
+  try {
+    // sp=EgIQAQ== asks YouTube for videos only (no channels or playlists).
+    const res = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(words)}&sp=EgIQAQ%253D%253D`, {
+      headers: HEADERS,
+      next: { revalidate: 600 },
+    });
+    if (!res.ok) return [];
+    return fromPage(await res.text()).filter((v) => !v.live && topic.title.test(v.title) && topic.by.test(v.by || ''));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Videos from one channel tab. A search looks inside the channel and, for the Pastor Chris and
+ * LoveWorld Singers tabs, across the ministry's other channels too; off-topic videos are left out.
+ */
+export async function channelVideos(channel: string, mode: YtMode, q = '', name = ''): Promise<YtVideo[]> {
+  const topic = topicOf(name);
+  const list = await rawChannelVideos(channel, mode, q, topic);
+  return topic ? list.filter(topic.keep) : list;
+}
+
+async function rawChannelVideos(channel: string, mode: YtMode, q: string, topic: Topic | null): Promise<YtVideo[]> {
+  const query = q.trim().slice(0, 80);
+  if (mode === 'search') {
+    if (!query) return [];
+    const [own, wide] = await Promise.all([oneChannel(channel, mode, query), topic ? wideSearch(topic, query) : Promise.resolve([])]);
+    // The channel's own results first, then the rest; each video once.
+    const seen = new Set(own.map((v) => v.id));
+    return [...own, ...wide.filter((v) => !seen.has(v.id) && seen.add(v.id))];
+  }
+  return oneChannel(channel, mode, query);
+}
+
+async function oneChannel(channel: string, mode: YtMode, query: string): Promise<YtVideo[]> {
   const id = await channelId(channel);
   if (!id) return [];
-  const query = q.trim().slice(0, 80);
-  if (mode === 'search' && !query) return [];
   const key = process.env.YOUTUBE_API_KEY;
   if (key) {
     const viaApi = await api(id, mode, query, key);

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 // The Watch section: Pastor Chris, LoveWorld Singers and any other channel the admin lists.
 // Top videos, the latest, past livestreams, and a search that stays inside the chosen channel(s).
@@ -126,7 +126,8 @@ export function WatchHub({
   function play(v: WatchVideo) {
     setCurrent(v);
     setPlaying(true);
-    stage.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    // Bring the player itself to the top of the screen, so it plays right here where you can see it.
+    stage.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   return (
@@ -182,7 +183,7 @@ export function WatchHub({
               {playing ? (
                 <iframe
                   key={current.id}
-                  src={`https://www.youtube-nocookie.com/embed/${current.id}?autoplay=1&rel=0`}
+                  src={`https://www.youtube-nocookie.com/embed/${current.id}?autoplay=1&playsinline=1&rel=0`}
                   title={current.title}
                   allow="autoplay; encrypted-media; picture-in-picture"
                   allowFullScreen
