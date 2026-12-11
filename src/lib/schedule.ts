@@ -33,6 +33,9 @@ function zonedNow(date: Date, timeZone: string) {
   return Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
 }
 
+/** How long a gathering runs: its set length, 2 hours if not set, never more than 4 hours. */
+export const gatheringMins = (g: { durationMins?: number }) => Math.min(240, Math.max(15, g.durationMins || 120));
+
 export type NextUp = { gathering: Gathering; live: boolean; msLeft: number; startsAt: number };
 
 /** The gathering that is on now, or the next one to start. */
@@ -46,7 +49,7 @@ export function nextGathering(gatherings: Gathering[], timeZone = 'Africa/Johann
   for (const g of list) {
     const [h, m] = (g.time || '0:0').split(':').map((n) => parseInt(n, 10) || 0);
     let start = base + ((g.day - today.getUTCDay() + 7) % 7) * 864e5 + (h * 60 + m) * 6e4;
-    if (start + (g.durationMins || 90) * 6e4 <= t) start += 7 * 864e5;
+    if (start + gatheringMins(g) * 6e4 <= t) start += 7 * 864e5;
     const live = start <= t;
     const c: NextUp = { gathering: g, live, msLeft: Math.max(0, start - t), startsAt: start };
     if (!best || (live && !best.live) || (!best.live && !live && start < best.startsAt)) best = c;

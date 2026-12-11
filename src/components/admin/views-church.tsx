@@ -783,7 +783,7 @@ export function AttendanceView(_: ViewProps) {
     <>
       <ViewHead
         title="Attendance"
-        intro="Every service in the last six months. Members record themselves on the site (the register opens an hour before and closes three hours after); ushers fill in the rest."
+        intro="Every service in the last six months. Members record themselves on the site (the register opens 15 minutes before and closes when the gathering ends); ushers fill in the rest."
       />
       {list === null ? (
         <p className="a-muted">Loading…</p>

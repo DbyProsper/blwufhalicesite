@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 // "I will be there!", "Please remind me", event registration and the attendance register.
 // Signed-in members respond with one tap; guests give their name and number once (kept on this device).
@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { EventItem, Gathering } from '@/lib/types';
-import { DAYS, formatTime } from '@/lib/schedule';
+import { DAYS, formatTime, gatheringMins } from '@/lib/schedule';
 import { type Guest, errText, loadGuest, saveGuest, sb } from '@/lib/members';
 import { cx, focusStyle } from '@/lib/util';
 import { Icon } from './icons';
@@ -282,9 +282,9 @@ export function GatheringPicture({ g, timeZone }: { g: Gathering; timeZone: stri
       end.setDate(local.getDate() + ((g.day - local.getDay() + 7) % 7));
       const [h, m] = (g.time || '00:00').split(':').map(Number);
       end.setHours(h, m, 0, 0);
-      if (end.getTime() + g.durationMins * 60000 < local.getTime()) end.setDate(end.getDate() + 7);
+      if (end.getTime() + gatheringMins(g) * 60000 < local.getTime()) end.setDate(end.getDate() + 7);
     }
-    setShow(local.getTime() < end.getTime() + (g.durationMins || 120) * 60000);
+    setShow(local.getTime() < end.getTime() + gatheringMins(g) * 60000);
   }, [g, timeZone]);
   if (!show || !g.image?.src) return null;
   return (
@@ -414,7 +414,9 @@ export function EventRegister({ e, consentText, today }: { e: EventItem; consent
 
 /* ---------- attendance register ---------- */
 
-type Open = { type: 'gathering' | 'event'; id: string; title: string };
+/** live = it has started; false = the register is open in the 15 minutes before. */
+type Open = { type: 'gathering' | 'event'; id: string; title: string; live?: boolean };
+const openLabel = (s: Open) => (s.live === false ? 'Starting soon' : s.type === 'event' ? 'Event on now' : 'On now');
 
 /** What is open for attendance right now (one request per page, refreshed every few minutes). */
 let openCache: { at: number; p: Promise<Open[]> } | null = null;
@@ -495,7 +497,7 @@ export function LiveAttend({ consentText }: { consentText?: string }) {
         <div className="live-attend" role="region" aria-label="Attendance register is open">
           <span className="live-dot" aria-hidden="true" />
           <span className="live-attend-text">
-            <small>{left.length > 1 ? `${left.length} on now` : first.type === 'event' ? 'Event on now' : 'On now'}</small>
+            <small>{left.length > 1 ? (left.some((s) => s.live !== false) ? `${left.length} on now` : 'Starting soon') : openLabel(first)}</small>
             <strong>{left.length > 1 ? left.map((s) => s.title).join(' · ') : first.title}</strong>
           </span>
           <button type="button" className="btn btn-gold" onClick={() => setShown(true)}>
@@ -539,7 +541,7 @@ export function AttendNow({ id, consentText }: { id: string; consentText?: strin
       ) : (
         <button type="button" className="btn btn-gold attend-now-btn" onClick={() => setShown(true)}>
           <span className="live-dot" aria-hidden="true" />
-          <span>On now · Record attendance</span>
+          <span>{openLabel(s)} · Record attendance</span>
         </button>
       )}
       {shown && (
@@ -616,7 +618,7 @@ export function AttendPanel({
         <div className="attend-empty">
           <Icon name="clock" size={22} />
           <p>
-            The register opens an hour before each gathering and stays open until three hours after it ends.
+            The register opens 15 minutes before each gathering and closes when it ends.
             {nextLabel ? ` Next up: ${nextLabel}.` : ''}
           </p>
         </div>
@@ -625,7 +627,7 @@ export function AttendPanel({
           {open.map((s) => (
             <li key={s.type + s.id} className={cx('attend-item', done[s.id] && 'is-done')}>
               <div>
-                <small>{s.type === 'event' ? 'Event · on now' : 'On now'}</small>
+                <small>{openLabel(s)}</small>
                 <strong>{s.title}</strong>
               </div>
               {done[s.id] ? (

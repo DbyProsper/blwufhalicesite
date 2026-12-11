@@ -41,7 +41,7 @@ export const gatheringFields: Field[] = [
   { k: 'name', label: 'Name', type: 'text', placeholder: 'Friday Fellowship' },
   { k: 'day', label: 'Day', type: 'select', options: DAY_OPTIONS },
   { k: 'time', label: 'Start time', type: 'time' },
-  { k: 'durationMins', label: 'Length (minutes)', type: 'number', min: 15, max: 600, step: 15, help: 'Used for “Live now” and calendar invites.' },
+  { k: 'durationMins', label: 'Length (minutes)', type: 'number', min: 15, max: 240, step: 15, help: 'How long it runs, 4 hours at most. “Live now”, “On now” and the attendance register end when it does.' },
   { k: 'venue', label: 'Venue', type: 'text', placeholder: 'e.g. Lecture Hall B, Alice campus' },
   { k: 'mapUrl', label: 'Directions link (optional)', type: 'url', placeholder: 'https://maps.google.com/…' },
   { k: 'description', label: 'Short description', type: 'textarea', rows: 2 },
