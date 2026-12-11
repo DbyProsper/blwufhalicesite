@@ -13,7 +13,7 @@ import { ContactForm, PrayerForm } from './Forms';
 import { CellFinder } from './CellFinder';
 import { EventRegister } from './Church';
 import { AttendBlock, LeadersView, QuickLinks, Typewriter, VideoLibrary, YoutubeChannel } from './Extras';
-import { RhapsodyReader } from './ExtrasClient';
+import { RHAPSODY_LOGO, RhapsodyReader } from './ExtrasClient';
 import { NewHereFlow } from './NewHere';
 import { NewOnly, WelcomeBack } from './NewOnly';
 import { isNewHereLink } from '@/lib/util';
@@ -679,8 +679,9 @@ function Rhapsody({ b, ctx }: { b: T.RhapsodyBlock; ctx: Ctx }) {
       <div className="wrap">
         <div className="rhapsody-card" data-reveal="">
           <div>
-            <span className="rhapsody-icon">
-              <Icon name="book" size={26} />
+            <span className="rhapsody-icon rhapsody-icon-logo">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={RHAPSODY_LOGO} alt="Rhapsody of Realities" />
             </span>
             <Heading text={b.heading} className="h3" />
             {b.text && <p className="muted">{b.text}</p>}

@@ -190,12 +190,22 @@ export async function YoutubeChannel({ b, ctx }: { b: T.YoutubeChannelBlock; ctx
     initialMode = 'latest';
     videos = (await channelVideos(channels[0].channel, 'latest')).slice(0, limit);
   }
+  const L = ctx.content.settings.links;
   // Everything plays here; there is no link out to YouTube.
   return (
     <>
     <section id={b.anchor || 'watch'} className="section section-watch" data-block={b.type}>
       <div className="wrap">
-        <SectionHead heading={b.heading} intro={b.intro} />
+        <SectionHead heading={b.heading} intro={b.intro}>
+          {(L.pcdlUrl || L.rhapsodyReadUrl || L.rhapsodyUrl) && (
+            <div className="btn-row watch-extras">
+              {L.pcdlUrl && <PcdlCard url={L.pcdlUrl} button="Pastor Chris Digital Library" buttonClass="btn btn-soft" />}
+              {(L.rhapsodyReadUrl || L.rhapsodyUrl) && (
+                <RhapsodyReader readUrl={L.rhapsodyReadUrl} siteUrl={L.rhapsodyUrl} label="Rhapsody of Realities" button="Today’s Rhapsody" buttonClass="btn btn-soft" />
+              )}
+            </div>
+          )}
+        </SectionHead>
         <WatchHub blockId={b.id} channels={channels.map((c) => ({ name: c.name }))} initial={videos} initialMode={initialMode} />
       </div>
     </section>

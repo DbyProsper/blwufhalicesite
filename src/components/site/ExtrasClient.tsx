@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 // Interactive pieces: the typewriter heading, muted-until-tapped videos, the video library with
 // save/download, the YouTube channel player and the in-site Rhapsody reader.
@@ -289,54 +289,59 @@ export function YoutubePlayer({ videos, channelUrl }: { videos: YtVideo[]; chann
 
 /* ---------- Rhapsody reader ---------- */
 
+/** The official logos (Rhapsody of Realities and the Pastor Chris Digital Library). */
+export const RHAPSODY_LOGO = '/images/rhapsody-logo.webp';
+export const PCDL_LOGO = '/images/pcdl-logo.png';
+
+/** The logo inside a gold or ghost button. */
+function BtnLogo({ src, kind }: { src: string; kind: 'rhapsody' | 'pcdl' }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="" className={cx('btn-logo', `btn-logo-${kind}`)} width={22} height={22} />;
+}
+
 export function RhapsodyReader({
   readUrl,
   siteUrl,
-  logo,
   label,
   button,
   buttonClass = 'btn btn-gold',
 }: {
   readUrl: string;
   siteUrl: string;
+  /** Kept for older callers: the official logo is always used. */
   logo?: string;
   label: string;
-  /** Show a plain gold button with this text instead of the card. */
+  /** Show a plain button with this text instead of the card. */
   button?: string;
   buttonClass?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [loaded, setLoaded] = useState(false);
   const src = readUrl || siteUrl;
   return (
     <>
       {button ? (
         <button type="button" className={buttonClass} onClick={() => setOpen(true)}>
-          <Icon name="book" size={18} />
+          <BtnLogo src={RHAPSODY_LOGO} kind="rhapsody" />
           <span>{button}</span>
         </button>
       ) : (
-      <button type="button" className="ql-card ql-rhapsody" onClick={() => setOpen(true)}>
-        <span className="ql-logo">
-          {logo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={logo} alt="Rhapsody of Realities" />
-          ) : (
-            <Icon name="book" size={30} />
-          )}
-        </span>
-        <span className="ql-text">
-          <b>{label}</b>
-          <small>Today’s devotional, read it right here</small>
-        </span>
-        <Icon name="arrow" size={18} className="ql-arrow" />
-      </button>
+        <button type="button" className="ql-card ql-rhapsody" onClick={() => setOpen(true)}>
+          <span className="ql-logo ql-logo-rhapsody">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={RHAPSODY_LOGO} alt="Rhapsody of Realities" />
+          </span>
+          <span className="ql-text">
+            <b>{label}</b>
+            <small>Today’s devotional, read it right here</small>
+          </span>
+          <Icon name="arrow" size={18} className="ql-arrow" />
+        </button>
       )}
       {open && (
         <SiteModal title="Rhapsody of Realities" onClose={() => setOpen(false)}>
           <div className="reader">
-            {!loaded && <p className="muted reader-wait">Opening today’s devotional…</p>}
-            <iframe src={src} title="Rhapsody of Realities" onLoad={() => setLoaded(true)} referrerPolicy="no-referrer" />
+            <p className="muted reader-wait">Opening today’s devotional…</p>
+            <iframe src={src} title="Rhapsody of Realities" referrerPolicy="no-referrer" />
           </div>
           <p className="small muted reader-foot">Not showing? Check your connection and open it again in a moment.</p>
         </SiteModal>
@@ -345,32 +350,34 @@ export function RhapsodyReader({
   );
 }
 
-/** The Pastor Chris Digital Library, opened inside the site. */
-export function PcdlCard({ url, logo }: { url: string; logo?: string }) {
+/** The Pastor Chris Digital Library, opened inside the site (as a card, or as a button). */
+export function PcdlCard({ url, button, buttonClass = 'btn btn-ghost' }: { url: string; logo?: string; button?: string; buttonClass?: string }) {
   const [open, setOpen] = useState(false);
-  const [loaded, setLoaded] = useState(false);
   return (
     <>
-      <button type="button" className="ql-card ql-pcdl" onClick={() => setOpen(true)}>
-        <span className="ql-logo">
-          {logo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={logo} alt="Pastor Chris Digital Library" />
-          ) : (
-            <span className="ql-mono">PCDL</span>
-          )}
-        </span>
-        <span className="ql-text">
-          <b>Pastor Chris Digital Library</b>
-          <small>Messages, books and teachings, right here</small>
-        </span>
-        <Icon name="arrow" size={18} className="ql-arrow" />
-      </button>
+      {button ? (
+        <button type="button" className={buttonClass} onClick={() => setOpen(true)}>
+          <BtnLogo src={PCDL_LOGO} kind="pcdl" />
+          <span>{button}</span>
+        </button>
+      ) : (
+        <button type="button" className="ql-card ql-pcdl" onClick={() => setOpen(true)}>
+          <span className="ql-logo ql-logo-pcdl">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={PCDL_LOGO} alt="Pastor Chris Digital Library" />
+          </span>
+          <span className="ql-text">
+            <b>Pastor Chris Digital Library</b>
+            <small>Messages, books and teachings, right here</small>
+          </span>
+          <Icon name="arrow" size={18} className="ql-arrow" />
+        </button>
+      )}
       {open && (
         <SiteModal title="Pastor Chris Digital Library" onClose={() => setOpen(false)}>
           <div className="reader">
-            {!loaded && <p className="muted reader-wait">Opening the library…</p>}
-            <iframe src={url} title="Pastor Chris Digital Library" onLoad={() => setLoaded(true)} referrerPolicy="no-referrer" />
+            <p className="muted reader-wait">Opening the library…</p>
+            <iframe src={url} title="Pastor Chris Digital Library" referrerPolicy="no-referrer" />
           </div>
         </SiteModal>
       )}
