@@ -4,7 +4,7 @@
 // About pages always show the current head, with their photo, and send join requests to them.
 
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { deptName, errText, fullName, sb, type DeptKey } from '@/lib/members';
 import { focusStyle, whatsappLink } from '@/lib/util';
 import { Icon } from './icons';
@@ -115,17 +115,60 @@ export function MinistryJoin({ dept, team, fallbackLink }: { dept: string; team:
   );
 }
 
-/** About page: the heads from the register; falls back to the leaders typed in the admin. */
-export function DeptHeadsGrid({ fallback }: { fallback: ReactNode }) {
+/** A department leader entered under "Leaders on the website". */
+export type SiteLeader = { id: string; name: string; title: string; department: string; photo: string; contact: string };
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
+
+/**
+ * About page: every department leader entered under "Leaders on the website", plus any head chosen
+ * in the register who isn't in that list yet. A leader without a photo borrows the register's one.
+ */
+export function DeptHeadsGrid({ leaders }: { leaders: SiteLeader[] }) {
   const heads = useDeptHeads();
-  if (!heads.length) return <>{fallback}</>;
+  const matches = (l: SiteLeader, h: (typeof heads)[number]) => {
+    const d = norm(l.department);
+    const name = norm(l.name);
+    return (
+      (!!d && (d.includes(norm(h.dept)) || norm(h.dept_name).includes(d) || norm(h.dept).includes(d))) ||
+      (!!h.first_name && name.includes(norm(h.first_name)) && (!h.surname || name.includes(norm(h.surname)) || !d))
+    );
+  };
+  const extra = heads.filter((h) => !leaders.some((l) => matches(l, h)));
+  if (!leaders.length && !extra.length) return null;
   return (
     <>
-      <h3 className="leaders-sub">
-        Department heads
-      </h3>
+      <h3 className="leaders-sub">Department heads</h3>
       <div className="leaders-grid">
-        {heads.map((h) => {
+        {leaders.map((l) => {
+          const h = heads.find((x) => matches(l, x));
+          const photo = l.photo || h?.photo || '';
+          const wa = /^https?:/.test(l.contact) ? l.contact : l.contact ? whatsappLink(l.contact) : h?.whatsapp ? whatsappLink(h.whatsapp, `Hi ${h.first_name}!`) : '';
+          return (
+            <figure key={l.id} className="leader leader-sm is-in">
+              <span className="leader-photo">
+                {photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photo} alt={l.name} loading="lazy" style={focusStyle(photo)} />
+                ) : (
+                  <span className="leader-initial" aria-hidden="true">
+                    {(l.name || '?').trim().slice(0, 1)}
+                  </span>
+                )}
+              </span>
+              <figcaption>
+                <small>{l.title || (h ? `${h.dept_name} head` : l.department)}</small>
+                <b>{l.name}</b>
+                {wa && (
+                  <a className="chip-link" href={wa} target="_blank" rel="noopener noreferrer">
+                    <Icon name="whatsapp" size={14} /> Message
+                  </a>
+                )}
+              </figcaption>
+            </figure>
+          );
+        })}
+        {extra.map((h) => {
           const wa = h.whatsapp ? whatsappLink(h.whatsapp, `Hi ${h.first_name}!`) : '';
           return (
             <figure key={h.dept} className="leader leader-sm is-in">

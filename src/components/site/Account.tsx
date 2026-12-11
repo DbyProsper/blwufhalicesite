@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 // /account: sign in or create an account, the church profile (with consent), saved items,
 // your responses, your department and settings. A short tour runs after the first sign-up.
@@ -26,6 +26,7 @@ import { Icon } from './icons';
 import { useMember } from './Member';
 import { AttendPanel, SiteModal } from './Church';
 import { DepartmentArea } from './Departments';
+import { ACCOUNT_TAB_EVENT, startTour, tourRunning } from './Tour';
 import { PublicDeptPosts } from './DeptPosts';
 
 export type AccountProps = {
@@ -43,7 +44,6 @@ type Tab = 'home' | 'profile' | 'saved' | 'dept' | 'settings';
 export function AccountApp(props: AccountProps) {
   const m = useMember();
   const [tab, setTab] = useState<Tab>('home');
-  const [tour, setTour] = useState(false);
   const [recovery, setRecovery] = useState(false);
   const [linkError, setLinkError] = useState('');
 
@@ -55,12 +55,21 @@ export function AccountApp(props: AccountProps) {
     if (t && ['home', 'profile', 'saved', 'dept', 'settings'].includes(t)) setTab(t);
     const c = sb();
     const sub = c?.auth.onAuthStateChange((event) => event === 'PASSWORD_RECOVERY' && setRecovery(true));
-    return () => sub?.data.subscription.unsubscribe();
+    // The tour (which floats over every page) can ask for a tab of this page.
+    const onTab = (e: Event) => {
+      const t = (e as CustomEvent<string>).detail as Tab;
+      if (['home', 'profile', 'saved', 'dept', 'settings'].includes(t)) setTab(t);
+    };
+    window.addEventListener(ACCOUNT_TAB_EVENT, onTab);
+    return () => {
+      sub?.data.subscription.unsubscribe();
+      window.removeEventListener(ACCOUNT_TAB_EVENT, onTab);
+    };
   }, []);
 
   useEffect(() => {
-    if (m.member && !m.member.prefs?.toured) setTour(true);
-  }, [m.member]);
+    if (m.member && !m.member.prefs?.toured && !tourRunning()) startTour(props.welcomeText);
+  }, [m.member, props.welcomeText]);
 
   if (!m.enabled || !props.enabled) {
     return (
@@ -138,7 +147,7 @@ export function AccountApp(props: AccountProps) {
       </nav>
 
       <div className="acct-body">
-        {tab === 'home' && <Overview {...props} member={me} onTour={() => setTour(true)} go={setTab} />}
+        {tab === 'home' && <Overview {...props} member={me} onTour={() => startTour(props.welcomeText)} go={setTab} />}
         {tab === 'profile' && (
           <section className="acct-card">
             <h2 className="h3">Your details</h2>
@@ -158,19 +167,6 @@ export function AccountApp(props: AccountProps) {
         {tab === 'settings' && <Settings />}
       </div>
 
-      {tour && (
-        <Tour
-          name={me.first_name}
-          welcome={props.welcomeText}
-          onClose={() => {
-            setTour(false);
-            void m.savePrefs({ toured: true });
-          }}
-          go={(t) => {
-            setTab(t);
-          }}
-        />
-      )}
     </div>
   );
 }
@@ -847,103 +843,6 @@ function Settings() {
         </SiteModal>
       )}
     </div>
-  );
-}
-
-/* ---------- onboarding tour ---------- */
-
-const TOUR: { title: string; text: string; icon: Parameters<typeof Icon>[0]['name']; link?: { href: string; label: string }; tab?: Tab }[] = [
-  {
-    title: 'Record your own attendance',
-    text: 'At every gathering, open the site and tap “I’m here” (on your account page or at /attend). One tap: your details come from your profile.',
-    icon: 'check',
-    link: { href: '/attend', label: 'See the register' },
-  },
-  {
-    title: '“I will be there!” and “Please remind me”',
-    text: 'Every weekly gathering has these two buttons. Tell us you’re coming, or ask for a reminder before it starts.',
-    icon: 'bell',
-    link: { href: '/gatherings', label: 'See the gatherings' },
-  },
-  {
-    title: 'Register for events',
-    text: 'Special programmes have a Register button. Your place is saved with your profile.',
-    icon: 'calendar',
-    link: { href: '/events', label: 'See events' },
-  },
-  {
-    title: 'Save and download',
-    text: 'Tap the heart on any video or message to keep it under Saved. Signed-in members can download media.',
-    icon: 'heart',
-    link: { href: '/media', label: 'Open Media' },
-  },
-  {
-    title: 'Serve in a department',
-    text: 'Ask to join the Ushers, Technical team, LoveWorld Singers or Prayer team. The leader will contact you, and you’ll get your team’s resources here.',
-    icon: 'users',
-    tab: 'dept',
-  },
-  {
-    title: 'Your preferences follow you',
-    text: 'Light or dark mode and your saved items are remembered on every device you sign in on.',
-    icon: 'sparkle',
-    tab: 'settings',
-  },
-];
-
-function Tour({ name, welcome, onClose, go }: { name: string; welcome: string; onClose: () => void; go: (t: Tab) => void }) {
-  const [i, setI] = useState(-1);
-  const step = i >= 0 ? TOUR[i] : null;
-  return (
-    <SiteModal title={i < 0 ? `Welcome, ${name}!` : `${i + 1} of ${TOUR.length}`} onClose={onClose}>
-      <div className="tour">
-        {!step ? (
-          <>
-            <span className="tour-icon">
-              <Icon name="sparkle" size={30} />
-            </span>
-            <p className="lead">{welcome || 'Welcome to the family! Here is everything your account can do.'}</p>
-            <p className="muted">A quick tour: six things, about a minute.</p>
-          </>
-        ) : (
-          <>
-            <span className="tour-icon">
-              <Icon name={step.icon} size={30} />
-            </span>
-            <h3 className="h3">{step.title}</h3>
-            <p>{step.text}</p>
-            {step.link && (
-              <Link href={step.link.href} className="chip-link" onClick={onClose}>
-                {step.link.label} →
-              </Link>
-            )}
-            {step.tab && (
-              <button type="button" className="chip-link" onClick={() => go(step.tab!)}>
-                Show me →
-              </button>
-            )}
-          </>
-        )}
-        <div className="tour-dots" aria-hidden="true">
-          {TOUR.map((_, j) => (
-            <span key={j} className={cx(j === i && 'is-on', j < i && 'is-done')} />
-          ))}
-        </div>
-        <div className="btn-row tour-actions">
-          <button type="button" className="btn btn-text" onClick={onClose}>
-            {i < TOUR.length - 1 ? 'Skip' : ''}
-          </button>
-          {i > -1 && (
-            <button type="button" className="btn btn-ghost" onClick={() => setI(i - 1)}>
-              Back
-            </button>
-          )}
-          <button type="button" className="btn btn-gold" onClick={() => (i >= TOUR.length - 1 ? onClose() : setI(i + 1))}>
-            <span>{i < 0 ? 'Show me' : i >= TOUR.length - 1 ? 'Done' : 'Next'}</span>
-          </button>
-        </div>
-      </div>
-    </SiteModal>
   );
 }
 

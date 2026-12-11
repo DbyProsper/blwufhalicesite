@@ -2469,8 +2469,9 @@ html.modal-open { overflow: hidden; }
 .ql-text small { color: var(--muted); }
 .ql-arrow { color: var(--muted); }
 .reader { position: relative; height: min(72dvh, 760px); border-radius: 16px; overflow: hidden; background: #fff; }
-.reader iframe { width: 100%; height: 100%; border: 0; display: block; }
-.reader-wait { position: absolute; inset: 0; display: grid; place-items: center; color: #555 !important; }
+/* The "Opening…" text sits behind the page, so the page covers it the moment it paints and it never blocks taps. */
+.reader iframe { position: relative; z-index: 1; width: 100%; height: 100%; border: 0; display: block; background: transparent; }
+.reader-wait { position: absolute; inset: 0; z-index: 0; display: grid; place-items: center; color: #555 !important; pointer-events: none; margin: 0; }
 .reader-foot { margin: 10px 0 0; }
 
 /* videos */
@@ -2490,7 +2491,14 @@ html.modal-open { overflow: hidden; }
 .video-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 8px; }
 .video-modal { aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; }
 .video-modal iframe, .video-modal video { width: 100%; height: 100%; border: 0; display: block; }
-.map-modal { aspect-ratio: 4 / 3; max-height: 70dvh; width: 100%; border-radius: 14px; overflow: hidden; background: var(--surface-2); }
+.tut { display: grid; gap: 12px; }
+.tut-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 32dvh; overflow: auto; }
+.tut-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px; border-radius: 12px; border: 1px solid transparent; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tut-item:hover { background: var(--surface-2); }
+.tut-item.is-on { border-color: var(--gold); background: var(--surface-2); }
+.tut-item img { width: 96px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; flex: 0 0 auto; }
+.tut-item span { font-size: 0.9rem; line-height: 1.3; }
+.map-modal {aspect-ratio: 4 / 3; max-height: 70dvh; width: 100%; border-radius: 14px; overflow: hidden; background: var(--surface-2); }
 .map-modal iframe { width: 100%; height: 100%; border: 0; display: block; }
 .doc-modal { height: min(75dvh, 900px); width: 100%; border-radius: 14px; overflow: hidden; background: #fff; }
 .doc-modal iframe { width: 100%; height: 100%; border: 0; display: block; }
@@ -2586,6 +2594,16 @@ html.modal-open { overflow: hidden; }
 .saved-glyph { display: grid; place-items: center; background: var(--surface); }
 .saved-item b { display: block; font-size: 0.95rem; }
 .tour { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+/* The tour floats in a corner, so the page it points to stays visible and usable. */
+.tour-dock { position: fixed; right: 18px; bottom: 18px; z-index: 60; width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 110px); overflow: auto; padding: 14px 18px 18px; border-radius: 22px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); animation: tour-in 0.35s ease both; }
+.tour-dock-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.tour-dock-count { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.tour-dock .tour-icon { width: 52px; height: 52px; border-radius: 16px; }
+.tour-dock .h3 { font-size: 1.1rem; margin: 0; }
+.tour-dock .lead { font-size: 1rem; }
+@keyframes tour-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (max-width: 600px) { .tour-dock { right: 12px; left: 12px; bottom: 12px; width: auto; } }
+@media (prefers-reduced-motion: reduce) { .tour-dock { animation: none; } }
 .tour-icon { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; background: var(--gold); color: var(--btn-ink); margin-bottom: 6px; }
 .tour p { margin: 0; }
 .tour-dots { display: flex; gap: 6px; margin: 14px 0 6px; }
@@ -2704,6 +2722,20 @@ html.modal-open { overflow: hidden; }
 .watch-modes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
 .watch-modes .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 0.88rem; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
 .watch-modes .chip.is-on { background: var(--ink); color: var(--bg, #fff); border-color: transparent; }
+
+/* Bible reader (Media page) */
+.bible { display: grid; gap: 12px; }
+.bible-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.bible-pick select { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 600; }
+.bible-nav { display: flex; gap: 6px; margin-left: auto; }
+.bible-nav .flip { transform: scaleX(-1); }
+.bible-versions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bible-versions .chip { border: 1px solid var(--line-strong); background: none; color: var(--ink); font: inherit; font-size: 0.88rem; font-weight: 700; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.bible-versions .chip.is-on { background: var(--gold); color: var(--btn-ink, #14112e); border-color: transparent; }
+.bible-page { position: relative; height: min(78dvh, 900px); border-radius: 18px; overflow: hidden; background: #fff; }
+.bible-page iframe { position: relative; z-index: 1; width: 100%; height: 100%; border: 0; display: block; background: transparent; }
+.bible-wait { position: absolute; inset: 0; z-index: 0; display: grid; place-items: center; margin: 0; color: #555 !important; pointer-events: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .watch-scope { margin-left: auto; }
 .yt-side { display: grid; align-content: start; gap: 8px; min-width: 0; }
 .yt-list.is-busy { opacity: 0.5; }

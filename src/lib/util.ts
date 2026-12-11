@@ -10,6 +10,17 @@ export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(' ');
 }
 
+/** The search words of a YouTube search-results link ("youtube.com/results?search_query=…"), or "". */
+export function youtubeSearchQuery(url: string): string {
+  try {
+    const u = new URL(url);
+    if (!/(^|\.)youtube\.com$/.test(u.hostname) || u.pathname !== '/results') return '';
+    return (u.searchParams.get('search_query') || u.searchParams.get('q') || '').trim().slice(0, 80);
+  } catch {
+    return '';
+  }
+}
+
 /** A link to the "I'm new here" page, which is only for first-time visitors. */
 export const isNewHereLink = (href?: string | null) => !!href && /^\/new-here(?:[/?#]|$)/.test(href);
 

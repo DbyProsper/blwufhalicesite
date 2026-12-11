@@ -177,6 +177,35 @@ async function api(id: string, mode: YtMode, q: string, key: string): Promise<Yt
   }
 }
 
+export { youtubeSearchQuery } from './util';
+
+/** All of YouTube searched for these words: used only for the tutorial links admins added. */
+export async function searchVideos(q: string): Promise<YtVideo[]> {
+  const query = q.trim().slice(0, 80);
+  if (!query) return [];
+  const key = process.env.YOUTUBE_API_KEY;
+  if (key) {
+    const p = new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '12', q: query, key });
+    try {
+      const res = await fetch(`https://www.googleapis.com/youtube/v3/search?${p}`, { next: { revalidate: 86400 } });
+      if (res.ok) {
+        const j = (await res.json()) as { items?: { id?: { videoId?: string }; snippet?: { title?: string; publishedAt?: string } }[] };
+        const list = (j.items || []).map((it) => ({ id: it.id?.videoId || '', title: decode(it.snippet?.title || ''), published: it.snippet?.publishedAt || '' })).filter((v) => v.id);
+        if (list.length) return list;
+      }
+    } catch {
+      /* fall back to the public page */
+    }
+  }
+  try {
+    const res = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, { headers: HEADERS, next: { revalidate: 86400 } });
+    if (!res.ok) return [];
+    return fromPage(await res.text()).filter((v) => !v.live).slice(0, 12);
+  } catch {
+    return [];
+  }
+}
+
 /** Videos from one channel. Search only ever looks inside that channel. */
 export async function channelVideos(channel: string, mode: YtMode, q = ''): Promise<YtVideo[]> {
   const id = await channelId(channel);

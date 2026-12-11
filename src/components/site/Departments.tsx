@@ -19,7 +19,7 @@ import {
   type Member,
 } from '@/lib/members';
 import { DAYS } from '@/lib/schedule';
-import { cx, slugify, todayIn, whatsappLink, youtubeEmbed } from '@/lib/util';
+import { cx, slugify, todayIn, whatsappLink, youtubeEmbed, youtubeSearchQuery } from '@/lib/util';
 import { Icon } from './icons';
 import { useMember } from './Member';
 import { SiteModal } from './Church';
@@ -195,7 +195,7 @@ export function ResourceList({ items, locked }: { items: Resource[]; locked?: bo
             {list.map((r) => {
               const yt = youtubeEmbed(r.url);
               const ytId = yt.split('/').pop();
-              const video = !yt && /\.(mp4|webm|mov)(\?|$)/i.test(r.url);
+              const video = !yt && (/\.(mp4|webm|mov)(\?|$)/i.test(r.url) || !!youtubeSearchQuery(r.url));
               return (
                 <li key={r.id} className="res-item">
                   {locked ? (
@@ -238,7 +238,9 @@ export function ResourceList({ items, locked }: { items: Resource[]; locked?: bo
       ))}
       {play && (
         <SiteModal title={play.title} onClose={() => setPlay(null)}>
-          {youtubeEmbed(play.url) ? (
+          {youtubeSearchQuery(play.url) ? (
+            <TutorialPlayer query={youtubeSearchQuery(play.url)} />
+          ) : youtubeEmbed(play.url) ? (
             <div className="video-modal">
               <iframe src={`${youtubeEmbed(play.url)}?autoplay=1&rel=0`} title={play.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
             </div>
@@ -254,6 +256,59 @@ export function ResourceList({ items, locked }: { items: Resource[]; locked?: bo
           )}
         </SiteModal>
       )}
+    </div>
+  );
+}
+
+/** A tutorial that is a YouTube search: the matching videos, played here. */
+function TutorialPlayer({ query }: { query: string }) {
+  const [videos, setVideos] = useState<{ id: string; title: string }[] | null>(null);
+  const [error, setError] = useState('');
+  const [current, setCurrent] = useState('');
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/youtube/search?q=${encodeURIComponent(query)}`)
+      .then(async (res) => {
+        const out = (await res.json()) as { videos?: { id: string; title: string }[]; error?: string };
+        if (!res.ok) throw new Error(out.error || 'Could not load the videos.');
+        return out.videos || [];
+      })
+      .then((list) => {
+        if (!live) return;
+        setVideos(list);
+        setCurrent(list[0]?.id || '');
+      })
+      .catch((e: unknown) => live && setError(e instanceof Error ? e.message : 'Could not load the videos.'));
+    return () => {
+      live = false;
+    };
+  }, [query]);
+
+  if (error) return <p className="form-error">{error}</p>;
+  if (!videos) return <p className="muted">Finding the videos…</p>;
+  if (!videos.length) return <p className="muted">No videos found for this tutorial right now. Please try again later.</p>;
+  return (
+    <div className="tut">
+      <div className="video-modal">
+        <iframe
+          key={current}
+          src={`https://www.youtube-nocookie.com/embed/${current}?autoplay=1&rel=0`}
+          title={videos.find((v) => v.id === current)?.title || 'Tutorial'}
+          allow="autoplay; encrypted-media; picture-in-picture"
+          allowFullScreen
+        />
+      </div>
+      <ul className="tut-list">
+        {videos.map((v) => (
+          <li key={v.id}>
+            <button type="button" className={cx('tut-item', v.id === current && 'is-on')} onClick={() => setCurrent(v.id)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" loading="lazy" />
+              <span>{v.title}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

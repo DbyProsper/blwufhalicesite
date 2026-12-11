@@ -9,6 +9,7 @@ import { Icon, SocialMark } from './icons';
 import { MemberProvider } from './Member';
 import { SmartLink } from './ui';
 import { NewOnly } from './NewOnly';
+import { TourHost } from './Tour';
 import { isNewHereLink } from '@/lib/util';
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(n) ? n : 1));
@@ -74,6 +75,7 @@ export function SiteFrame({ content, preview, children }: { content: SiteContent
         {children}
       </main>
       <Footer content={content} />
+      <TourHost />
       </MemberProvider>
     </>
   );

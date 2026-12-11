@@ -9,6 +9,7 @@ import { AttendPanel } from './Church';
 import { DeptHeadsGrid } from './DeptHeads';
 import { PcdlCard, RhapsodyReader, Typewriter, VideoGrid } from './ExtrasClient';
 import { WatchHub } from './WatchHub';
+import { BibleReader } from './Bible';
 import { channelVideos, watchChannels } from '@/lib/youtube';
 import { nextGathering, DAYS, formatTime } from '@/lib/schedule';
 
@@ -106,20 +107,14 @@ export function LeadersView({ b, ctx }: { b: T.LeadersBlock; ctx: Ctx }) {
           ))}
         </div>
         <DeptHeadsGrid
-          fallback={
-            others.length > 0 && (
-              <>
-                <h3 className="leaders-sub" data-reveal="">
-                  Department leaders
-                </h3>
-                <div className="leaders-grid">
-                  {others.map((l) => (
-                    <Portrait key={l.id} l={l} size="sm" />
-                  ))}
-                </div>
-              </>
-            )
-          }
+          leaders={others.map((l) => ({
+            id: l.id,
+            name: l.name,
+            title: l.title,
+            department: l.department,
+            photo: l.photo?.src || '',
+            contact: l.contact,
+          }))}
         />
       </div>
     </Section>
@@ -197,12 +192,21 @@ export async function YoutubeChannel({ b, ctx }: { b: T.YoutubeChannelBlock; ctx
   }
   // Everything plays here; there is no link out to YouTube.
   return (
+    <>
     <section id={b.anchor || 'watch'} className="section section-watch" data-block={b.type}>
       <div className="wrap">
         <SectionHead heading={b.heading} intro={b.intro} />
         <WatchHub blockId={b.id} channels={channels.map((c) => ({ name: c.name }))} initial={videos} initialMode={initialMode} />
       </div>
     </section>
+    {/* Right under the player, so people can read along while a message plays. */}
+    <section id="bible" className="section section-bible" data-block="bible">
+      <div className="wrap">
+        <SectionHead heading="Read the Bible" intro="Read along while you listen, or compare versions side by side: KJV, NKJV, NIV, AMP and MSG." />
+        <BibleReader />
+      </div>
+    </section>
+    </>
   );
 }
 /* ---------- attendance ---------- */
