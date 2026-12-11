@@ -47,7 +47,10 @@ export function Effects({ cursorGlow, scrollProgress }: { cursorGlow: boolean; s
   // Scroll-linked values: progress bar, orb drift, parallax.
   useEffect(() => {
     const root = document.documentElement;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Phones: no scroll-linked drift or parallax. Rewriting styles every frame while scrolling, over
+    // large blurred layers, is what makes iOS Safari run out of memory and reload the page.
+    const reduce =
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.matchMedia('(hover: none) and (pointer: coarse)').matches;
     let raf = 0;
     const frame = () => {
       raf = 0;

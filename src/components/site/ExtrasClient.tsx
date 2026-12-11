@@ -76,6 +76,8 @@ export function Typewriter({ text, highlight, className }: { text: string; highl
 
 const isFile = (src: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(src) || /\/storage\/v1\/object\/public\//.test(src);
 
+let playing: HTMLVideoElement | null = null;
+
 /** Plays muted (as browsers require for autoplay); a button turns the sound on. */
 export function MutedVideo({ src, poster, title, autoPlay = true }: { src: string; poster?: string; title?: string; autoPlay?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -94,17 +96,23 @@ export function MutedVideo({ src, poster, title, autoPlay = true }: { src: strin
     v.setAttribute('webkit-playsinline', '');
     if (!autoPlay) return;
     const tryPlay = () => {
+      // One video at a time: phones run out of memory decoding several at once.
+      if (playing && playing !== v && !playing.paused) playing.pause();
+      playing = v;
       if (v.paused) v.play().catch(() => {});
     };
-    // Only play while on screen, to save data.
+    // Only play while mostly on screen, to save data and memory.
     let visible = false;
     const io = new IntersectionObserver(
       ([e]) => {
         visible = e.isIntersecting;
         if (visible) tryPlay();
-        else v.pause();
+        else {
+          v.pause();
+          if (playing === v) playing = null;
+        }
       },
-      { threshold: 0.25 },
+      { threshold: 0.6 },
     );
     io.observe(v);
     // iOS may not have data yet when it scrolls into view; retry once it can play.
@@ -113,6 +121,7 @@ export function MutedVideo({ src, poster, title, autoPlay = true }: { src: strin
     v.addEventListener('canplay', onReady);
     return () => {
       io.disconnect();
+      if (playing === v) playing = null;
       v.removeEventListener('loadeddata', onReady);
       v.removeEventListener('canplay', onReady);
     };
@@ -139,10 +148,9 @@ export function MutedVideo({ src, poster, title, autoPlay = true }: { src: strin
         src={poster || src.includes('#') ? src : `${src}#t=0.1`}
         poster={poster || undefined}
         muted={muted}
-        autoPlay={autoPlay}
         loop
         playsInline
-        preload={autoPlay ? 'auto' : 'metadata'}
+        preload="metadata"
         controls={!muted}
       />
       <button

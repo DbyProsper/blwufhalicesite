@@ -2768,3 +2768,21 @@ html.modal-open { overflow: hidden; }
 .attend-now { margin: 12px 0 4px; }
 .attend-now-btn { width: 100%; justify-content: center; }
 .s-modal .attend .attend-list { margin-top: 0; }
+
+/* ---------- phones and tablets: keep scrolling light ----------
+   iOS Safari reloads the page ("A problem repeatedly occurred") when GPU memory runs out. Big blurred
+   layers that move, and frosted-glass blur on many cards, are the heaviest things on this site, so touch
+   devices get the same look without them. */
+@media (hover: none) and (pointer: coarse) {
+  .orb-field { transform: none; }
+  .orb { filter: none; will-change: auto; animation: none !important; opacity: 0.55; }
+  .orb-2 { opacity: 0.4; }
+  .orb-3 { opacity: 0.32; }
+  .orb-4 { opacity: 0.25; }
+  .cursor-glow { display: none; }
+  [data-parallax] { transform: none !important; }
+  body *:not(.site-header):not(.s-modal-wrap) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
