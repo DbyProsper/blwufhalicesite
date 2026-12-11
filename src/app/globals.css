@@ -485,7 +485,7 @@ main {
   pointer-events: none;
   overflow: hidden;
   opacity: calc(var(--orb-opacity) * var(--orb-intensity));
-  transform: translate3d(0, calc(var(--scroll) * -0.06px), 0);
+  will-change: transform;
 }
 .orb {
   position: absolute;
@@ -569,7 +569,7 @@ html[data-theme='light'] .cursor-glow {
   height: 3px;
   z-index: 60;
   transform-origin: 0 50%;
-  transform: scaleX(var(--progress));
+  transform: scaleX(0);
   background: linear-gradient(90deg, var(--teal), var(--violet), var(--magenta), var(--gold));
   pointer-events: none;
 }
@@ -2763,8 +2763,31 @@ html.modal-open { overflow: hidden; }
 .live-attend-x { flex: none; width: 34px; height: 34px; }
 @media (max-width: 520px) {
   .live-attend { border-radius: 22px; flex-wrap: wrap; padding: 12px; }
-  .live-attend .btn { flex: 1; justify-content: center; }
+  .live-attend-text { flex: 1 1 calc(100% - 70px); }
+  .live-attend .btn { order: 3; flex: 1 1 100%; justify-content: center; }
 }
 .attend-now { margin: 12px 0 4px; }
 .attend-now-btn { width: 100%; justify-content: center; }
 .s-modal .attend .attend-list { margin-top: 0; }
+
+/* ---------- phones and tablets: same look, cheaper to draw ----------
+   Live blur is the most expensive thing a phone can draw while scrolling: iPhones run out of memory
+   and reload, Android stutters. The orbs are already soft radial gradients, so they keep their colour
+   and drift without the 70px blur on top, and glass panels get a slightly more solid fill instead of
+   blurring whatever scrolls behind them. */
+@media (hover: none) and (pointer: coarse) {
+  .orb { filter: none; }
+  .orb-1 { background: radial-gradient(circle at 40% 40%, color-mix(in srgb, var(--violet) 85%, transparent), transparent 70%); }
+  .orb-2 { background: radial-gradient(circle, color-mix(in srgb, var(--teal) 80%, transparent), transparent 70%); }
+  .orb-3 { background: radial-gradient(circle, color-mix(in srgb, var(--magenta) 80%, transparent), transparent 70%); }
+  .orb-4 { background: radial-gradient(circle, color-mix(in srgb, var(--gold) 80%, transparent), transparent 70%); }
+  body *, body *::before, body *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  :root { --glass: rgba(16, 14, 48, 0.86); }
+  html[data-theme='light'] { --glass: rgba(255, 255, 255, 0.92); }
+  .site-header.is-scrolled { background: color-mix(in srgb, var(--surface-solid) 94%, transparent); }
+  /* Sections far off screen are not drawn until you get near them. */
+  main section ~ section { content-visibility: auto; contain-intrinsic-size: auto 700px; }
+}

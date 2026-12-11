@@ -48,14 +48,22 @@ export function Effects({ cursorGlow, scrollProgress }: { cursorGlow: boolean; s
   useEffect(() => {
     const root = document.documentElement;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Write transforms straight onto the few moving elements. Changing a custom property on <html> every
+    // frame made the browser restyle the whole page on each scroll step, which is what made phones slow.
+    const bar = document.querySelector<HTMLElement>('.scroll-progress');
+    const orbs = document.querySelector<HTMLElement>('.orb-field');
+    const parallax = Array.from(document.querySelectorAll<HTMLElement>('[data-parallax]'));
     let raf = 0;
     const frame = () => {
       raf = 0;
-      const max = root.scrollHeight - window.innerHeight;
-      root.style.setProperty('--progress', String(max > 0 ? Math.min(1, window.scrollY / max) : 0));
+      const y = window.scrollY;
+      if (bar) {
+        const max = root.scrollHeight - window.innerHeight;
+        bar.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
+      }
       if (reduce) return;
-      root.style.setProperty('--scroll', String(Math.round(window.scrollY)));
-      document.querySelectorAll<HTMLElement>('[data-parallax]').forEach((el) => {
+      if (orbs) orbs.style.transform = `translate3d(0, ${(-y * 0.06).toFixed(1)}px, 0)`;
+      parallax.forEach((el) => {
         const f = parseFloat(el.dataset.parallax || '0');
         const box = (el.parentElement || el).getBoundingClientRect();
         if (box.bottom < -200 || box.top > window.innerHeight + 200) return;
